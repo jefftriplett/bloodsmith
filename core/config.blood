@@ -36,9 +36,9 @@ pub struct Hotkey {
     pub mods: u32
     /// macOS virtual key code.
     pub code: u32
-    /// A built-in command, or `region`.
+    /// A built-in command, `region` or `app`.
     pub command: str
-    /// The region's name, or the command again.
+    /// The region's or app's name, or the command again.
     pub title: str
     pub part: Region
 }
@@ -78,7 +78,7 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
     let doc = toml.parse_bytes(text) catch {
         toml.Error { line, col, msg, .. } => fail BadConfig { msg: "line $line, column $col: $msg" }
     }
-    known_keys(doc, "", ["hyper", "layout", "regions", "grid", "hotkeys"])?
+    known_keys(doc, "", ["hyper", "layout", "regions", "grid", "hotkeys", "apps"])?
 
     let hyper: u32 = 0
     if doc.get("hyper") is .Some(v) {
@@ -125,12 +125,8 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
             let .Str(action) = e.value else {
                 fail BadConfig { msg: "hotkeys.\"${e.key}\" must name a region or command" }
             }
-            let (mods, code) = shortcut(e.key, hyper)?
-            for other in hotkeys {
-                if other.mods == mods && other.code == code {
-                    fail BadConfig { msg: "hotkeys: \"${e.key}\" and \"${other.keys}\" are the same shortcut" }
-                }
-            }
+            let (mods, code) = shortcut("hotkeys", e.key, hyper)?
+            unused(hotkeys, "hotkeys", e.key, mods, code)?
             let part = Region { x: 0.0, y: 0.0, w: 1.0, h: 1.0 }
             let command = action.clone()
             if !is_command(action) {
@@ -150,7 +146,33 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
             })
         }
     }
+    if doc.get("apps") is .Some(list) {
+        for e in entries(list, "apps")? {
+            let name: str = ""
+            if e.value is .Str(spelled) { name = spelled.trim().clone() }
+            if name.is_empty() { fail BadConfig { msg: "apps.\"${e.key}\" must name an app" } }
+            let (mods, code) = shortcut("apps", e.key, hyper)?
+            unused(hotkeys, "apps", e.key, mods, code)?
+            hotkeys.push(Hotkey {
+                keys: e.key.clone()
+                mods: mods
+                code: code
+                command: "app"
+                title: name
+                part: Region { x: 0.0, y: 0.0, w: 1.0, h: 1.0 }
+            })
+        }
+    }
     Config { margin: margin, gap: gap, grid: grid, displays: displays, hotkeys: hotkeys }
+}
+
+/// Refuse a shortcut that an earlier entry already has.
+priv fn unused(hotkeys: Vec<Hotkey>, at: str, keys: str, mods: u32, code: u32) fails { BadConfig } {
+    for other in hotkeys {
+        if other.mods == mods && other.code == code {
+            fail BadConfig { msg: "$at: \"$keys\" and \"${other.keys}\" are the same shortcut" }
+        }
+    }
 }
 
 /// Commands that are not regions. app/Config.swift has the same list.
@@ -253,7 +275,7 @@ priv fn modifier(name: str, hyper: u32) -> u32 {
 }
 
 /// Split "hyper+left" into modifier bits and a key code.
-pub fn shortcut(keys: str, hyper: u32) -> (u32, u32) fails { BadConfig } {
+pub fn shortcut(at: str, keys: str, hyper: u32) -> (u32, u32) fails { BadConfig } {
     let parts = keys.split("+")
     let mods: u32 = 0
     let last = parts.len() - 1
@@ -262,15 +284,15 @@ pub fn shortcut(keys: str, hyper: u32) -> (u32, u32) fails { BadConfig } {
         let bit = modifier(name, hyper)
         if bit == 0 {
             let why = if name == "hyper" { "hyper is not set" } else { "unknown modifier \"$name\"" }
-            fail BadConfig { msg: "hotkeys.\"$keys\": $why" }
+            fail BadConfig { msg: "$at.\"$keys\": $why" }
         }
         mods = mods | bit
     }
     let key = tidy(parts[last])
-    let .Some(code) = key_code(key) else { fail BadConfig { msg: "hotkeys.\"$keys\": unknown key \"$key\"" } }
+    let .Some(code) = key_code(key) else { fail BadConfig { msg: "$at.\"$keys\": unknown key \"$key\"" } }
     // A plain letter would stop that key from typing in every app.
     if (mods & (CTRL | ALT | CMD)) == 0 && !is_function_key(key) {
-        fail BadConfig { msg: "hotkeys.\"$keys\" needs ctrl, alt, cmd or hyper" }
+        fail BadConfig { msg: "$at.\"$keys\" needs ctrl, alt, cmd or hyper" }
     }
     (mods, code)
 }

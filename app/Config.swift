@@ -8,7 +8,7 @@ struct Grid: Codable, Equatable {
 
 /// What a shortcut does. The names match `is_command` in core/config.blood.
 enum Command: String, Codable {
-    case region, undo, grid, reload
+    case region, undo, grid, reload, app
     case nextDisplay = "next-display"
     case previousDisplay = "previous-display"
 }
@@ -32,6 +32,12 @@ struct Config: Codable {
         var command: Command
         var title: String
         var part: Region
+
+        /// Apps given by bundle ID show their real name.
+        var menuTitle: String {
+            guard command == .app, let url = AppToggle.find(title) else { return title }
+            return url.deletingPathExtension().lastPathComponent
+        }
 
         /// The core's bits are ctrl 1, alt 2, shift 4, cmd 8.
         var carbonModifiers: Int {

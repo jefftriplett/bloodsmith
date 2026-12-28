@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var config: Config!
     private var problem: String?
     private var unavailable: [String] = []
+    private var missingApps: [String] = []
     private var checks: [SetupCheck] = []
     private var setupTimer: Timer?
 
@@ -62,6 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         unavailable = config.hotkeys.filter { hotkey in
             !hotKeys.register(hotkey.code, modifiers: hotkey.carbonModifiers) { [weak self] in self?.run(hotkey) }
         }.map(\.keys)
+        missingApps = AppToggle.missing(in: config)
         refreshSetup()
         NSLog("Bloodsmith: %d shortcuts, %d unavailable, Accessibility %@",
               config.hotkeys.count, unavailable.count, AXIsProcessTrusted() ? "on" : "off")
@@ -70,7 +72,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Setup
 
     private func refreshSetup() {
-        let now = Setup.checks(configProblem: problem, unavailable: unavailable)
+        let now = Setup.checks(configProblem: problem, unavailable: unavailable, missingApps: missingApps)
         guard now != checks else { return }
         checks = now
         let broken = now.first { $0.level == .problem }
@@ -135,6 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func run(_ hotkey: Config.Hotkey) {
         if hotkey.command == .reload { return reloadAndTell() }
+        if hotkey.command == .app { return toggle(hotkey.title) }
         if hotkey.command == .grid, picker.isOpen { return picker.close() }
         guard AXIsProcessTrusted() else {
             refreshSetup()
@@ -172,6 +175,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
     }
 
+    /// Needs no Accessibility access.
+    private func toggle(_ name: String) {
+        picker.close()
+        let found = AppToggle.toggle(name) { [weak self] why in
+            self?.toast.show("Could not open \(name): \(why)", symbol: "exclamationmark.triangle.fill", seconds: 4)
+        }
+        if !found { toast.show("Could not find an app named \(name)", symbol: "questionmark.app.fill", seconds: 3) }
+    }
+
     @objc private func chooseHotkey(_ item: NSMenuItem) {
         guard config.hotkeys.indices.contains(item.tag) else { return }
         run(config.hotkeys[item.tag])
@@ -197,8 +209,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(.separator())
         }
         for (i, hotkey) in config.hotkeys.enumerated() {
+            if hotkey.command == .app, i > 0, config.hotkeys[i - 1].command != .app { menu.addItem(.separator()) }
             // Shown as text: a real key equivalent could fire twice.
-            let item = add(to: menu, hotkey.title, #selector(chooseHotkey))
+            let item = add(to: menu, hotkey.menuTitle, #selector(chooseHotkey))
             item.tag = i
             item.badge = NSMenuItemBadge(string: hotkey.keys)
         }

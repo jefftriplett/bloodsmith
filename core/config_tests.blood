@@ -60,6 +60,29 @@ test "mistakes are named" {
     assert problem("[hotkeys]\n\"cmd+alt+m\" = \"undo\"\n\"alt+cmd+M\" = \"grid\"") == "hotkeys: \"alt+cmd+M\" and \"cmd+alt+m\" are the same shortcut"
 }
 
+test "apps get shortcuts too" {
+    let c = parse_config(std.bytes.of_str("""
+hyper = "ctrl+alt+cmd"
+[hotkeys]
+"hyper+z" = "undo"
+[apps]
+"hyper+s" = "Slack"
+"hyper+u" = "us.zoom.xos"
+"""))?
+    assert c.hotkeys.len() == 3
+    assert c.hotkeys[1].command == "app"
+    assert c.hotkeys[1].title == "Slack"
+    assert c.hotkeys[1].code == 1
+    assert c.hotkeys[2].title == "us.zoom.xos"
+}
+
+test "app mistakes are named" {
+    assert problem("[apps]\n\"cmd+s\" = 4") == "apps.\"cmd+s\" must name an app"
+    assert problem("[apps]\n\"cmd+s\" = \" \"") == "apps.\"cmd+s\" must name an app"
+    assert problem("[apps]\n\"s\" = \"Slack\"") == "apps.\"s\" needs ctrl, alt, cmd or hyper"
+    assert problem("[hotkeys]\n\"cmd+s\" = \"undo\"\n[apps]\n\"cmd+S\" = \"Slack\"") == "apps: \"cmd+S\" and \"cmd+s\" are the same shortcut"
+}
+
 test "a syntax error gives its line" {
     assert problem("[layout]\ngap = = 4").starts_with("line 2, column ")
 }
