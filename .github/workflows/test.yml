@@ -51,3 +51,6 @@ jobs:
 
       - name: Move a real window
         run: just selftest
+
+      - name: Move the focus between real windows
+        run: just selftest-focus

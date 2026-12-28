@@ -227,6 +227,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             picker.open(window: frame, config: config) { [weak self, config = config!] target in
                 if self?.mover.fit(window, to: target, config: config) != true { NSSound.beep() }
             }
+        case .focus:
+            picker.close()
+            if !FocusDirection.move(from: window, pid: app.processIdentifier, x: hotkey.part.x, y: hotkey.part.y) { NSSound.beep() }
         case .undo:
             if !mover.undo(on: window) { NSSound.beep() }
         case .restore:

@@ -40,20 +40,61 @@ func printPlan() -> Int32 {
     return 0
 }
 
+/// Asks every 10 ms, for up to `seconds`, until there is an answer.
+private func wait<T>(_ seconds: Double, for answer: () -> T?) -> T? {
+    let end = Date(timeIntervalSinceNow: seconds)
+    while true {
+        if let found = answer() { return found }
+        if Date() > end { return nil }
+        usleep(10_000)
+    }
+}
+
+/// `Bloodsmith --selftest-focus PID PID PID` puts a window of each process on
+/// the left, top right and bottom right, and moves the focus between them.
+func selfTestFocus(pids: [pid_t]) -> Int32 {
+    guard AXIsProcessTrusted() else { print("no Accessibility access"); return 2 }
+    guard pids.count == 3, let area = Display.all().first?.area else { print("needs three processes"); return 1 }
+    let half = area.width / 2, tall = area.height / 2
+    let frames = [CGRect(x: area.minX, y: area.minY, width: half, height: area.height),
+                  CGRect(x: area.minX + half, y: area.minY, width: half, height: tall),
+                  CGRect(x: area.minX + half, y: area.minY + tall, width: half, height: tall)]
+    var windows: [AXWindow] = []
+    for (pid, frame) in zip(pids, frames) {
+        guard let window = wait(10, for: { AXWindow.all(pid: pid).first }), window.setFrame(frame) else { print("no window"); return 1 }
+        windows.append(window)
+    }
+    /// NSWorkspace only keeps up in a running app, so ask Accessibility.
+    func front() -> pid_t? {
+        var app: CFTypeRef?, pid: pid_t = 0
+        guard AXUIElementCopyAttributeValue(AXUIElementCreateSystemWide(), kAXFocusedApplicationAttribute as CFString, &app) == .success,
+              let app, CFGetTypeID(app) == AXUIElementGetTypeID(),
+              AXUIElementGetPid(app as! AXUIElement, &pid) == .success else { return nil }
+        return pid
+    }
+    var failures: Int32 = 0
+    func check(_ name: String, _ want: Int) {
+        let ok = wait(3, for: { front() == pids[want] ? true : nil }) ?? false
+        if !ok { failures += 1 }
+        print("\(ok ? "ok  " : "FAIL") \(name) got=\(front().map(String.init) ?? "none") want=\(pids[want])")
+    }
+    _ = FocusDirection.focus(windows[1], pid: pids[1])
+    check("start at the top right", 1)
+    let steps: [(name: String, from: Int, x: Double, y: Double, to: Int)] = [
+        ("down", 1, 0, 1, 2), ("up", 2, 0, -1, 1), ("left", 1, -1, 0, 0), ("right, to the one in front", 0, 1, 0, 1),
+    ]
+    for step in steps {
+        _ = FocusDirection.move(from: windows[step.from], pid: pids[step.from], x: step.x, y: step.y)
+        check(step.name, step.to)
+    }
+    return failures == 0 ? 0 : 1
+}
+
 /// `Bloodsmith --selftest PID` moves a window of one given process
 /// through every hotkey, checks each result, then puts it back.
 func selfTest(pid: pid_t) -> Int32 {
     guard AXIsProcessTrusted() else { print("no Accessibility access"); return 2 }
     guard let config = currentConfig() else { return 1 }
-    /// Asks every 10 ms, for up to `seconds`, until there is an answer.
-    func wait<T>(_ seconds: Double, for answer: () -> T?) -> T? {
-        let end = Date(timeIntervalSinceNow: seconds)
-        while true {
-            if let found = answer() { return found }
-            if Date() > end { return nil }
-            usleep(10_000)
-        }
-    }
     // The process may still be starting.
     guard let window = wait(10, for: { AXWindow.focused(pid: pid) ?? AXWindow.all(pid: pid).first }),
           let start = window.frame else { print("no window"); return 1 }

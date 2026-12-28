@@ -110,6 +110,14 @@ test "anchors and restore are commands" {
     assert problem("[regions]\nanchor-left = { x = 0, y = 0, w = 1, h = 1 }") == "regions.anchor-left: that name is a built-in command"
 }
 
+test "focus commands know their direction" {
+    let c = parse_config(std.bytes.of_str("[hotkeys]\n\"cmd+left\" = \"focus-left\"\n\"cmd+down\" = \"focus-down\""))?
+    assert c.hotkeys[0].command == "focus" && c.hotkeys[0].title == "focus-left"
+    assert c.hotkeys[0].part.x == -1.0 && c.hotkeys[0].part.y == 0.0
+    assert c.hotkeys[1].part.x == 0.0 && c.hotkeys[1].part.y == 1.0
+    assert problem("[regions]\nfocus-up = { x = 0, y = 0, w = 1, h = 1 }") == "regions.focus-up: that name is a built-in command"
+}
+
 test "a theme is optional but must exist" {
     assert parse_config([])?.theme == "blood"
     assert parse_config(std.bytes.of_str("theme = \"dracula\""))?.theme == "dracula"

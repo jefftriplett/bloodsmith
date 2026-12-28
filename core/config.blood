@@ -53,7 +53,7 @@ pub struct Hotkey {
     pub mods: u32
     /// macOS virtual key code.
     pub code: u32
-    /// A built-in command, `region`, `anchor`, `app` or `shell`.
+    /// A built-in command, `region`, `anchor`, `focus`, `app` or `shell`.
     pub command: str
     /// The region's, app's or shell command's name, or the command again.
     /// With several regions, all their names.
@@ -61,6 +61,7 @@ pub struct Hotkey {
     /// What a shell command runs. Empty for everything else.
     pub run: str
     /// For an anchor, x and y say where to go and -1 keeps that coordinate.
+    /// For focus, they say which way to look.
     pub part: Region
     /// Where pressing the shortcut again goes, after `part`. Mostly empty.
     pub cycle: Vec<Region>
@@ -200,7 +201,7 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
     let regions: Map<str, Region> = Map.new()
     if doc.get("regions") is .Some(list) {
         for e in entries(list, "regions")? {
-            if is_command(e.key) || anchor_of(e.key).is_some() { fail BadConfig { msg: "regions.${e.key}: that name is a built-in command" } }
+            if is_command(e.key) || anchor_of(e.key).is_some() || focus_of(e.key).is_some() { fail BadConfig { msg: "regions.${e.key}: that name is a built-in command" } }
             regions.insert(e.key.clone(), region_of(e.value, "regions.${e.key}")?)
         }
     }
@@ -221,6 +222,9 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
                     if anchor_of(action) is .Some(to) {
                         part = to
                         command = "anchor"
+                    } else if focus_of(action) is .Some(way) {
+                        part = way
+                        command = "focus"
                     } else if is_command(action) {
                         command = action.clone()
                     } else {
@@ -309,6 +313,18 @@ priv fn anchor_of(name: str) -> Option<Region> {
         "anchor-bottom-left" => (0.0, 1.0)
         "anchor-bottom-right" => (1.0, 1.0)
         "anchor-center" => (0.5, 0.5)
+        _ => return .None
+    }
+    .Some(Region { x: x, y: y, w: 1.0, h: 1.0 })
+}
+
+/// Which way a focus command looks, as `toward` in lib.blood takes it.
+priv fn focus_of(name: str) -> Option<Region> {
+    let (x, y): (f64, f64) = match name {
+        "focus-left" => (-1.0, 0.0)
+        "focus-right" => (1.0, 0.0)
+        "focus-up" => (0.0, -1.0)
+        "focus-down" => (0.0, 1.0)
         _ => return .None
     }
     .Some(Region { x: x, y: y, w: 1.0, h: 1.0 })

@@ -75,6 +75,37 @@ pub fn size_for(w: u32, h: u32, sizes: [Size]) -> u64 {
     best
 }
 
+priv fn absolute(a: f64) -> f64 { if a < 0.0 { 0.0 - a } else { a } }
+
+/// The nearest window in a direction, or `others.len()` when there is none.
+/// `x` is -1 for left and 1 for right, `y` is -1 for up and 1 for down, and the
+/// other one is 0. `others` run front to back, and the front one wins a tie.
+pub fn toward(from: Rect, others: [Rect], x: f64, y: f64) -> u64 {
+    let best = others.len()
+    let best_score: f64 = 0.0
+    for i in 0..others.len() {
+        let o = others[i]
+        let across = (o.x + o.w / 2.0) - (from.x + from.w / 2.0)
+        let down = (o.y + o.h / 2.0) - (from.y + from.h / 2.0)
+        // Empty space between the two, or 0 where they line up.
+        let space_x = larger(0.0, larger(o.x - from.x - from.w, from.x - o.x - o.w))
+        let space_y = larger(0.0, larger(o.y - from.y - from.h, from.y - o.y - o.h))
+        if across * x + down * y >= 1.0 {
+            // Being off to the side counts for more than being far away.
+            let score = if y == 0.0 {
+                space_x + absolute(down) / 2.0 + space_y * 2.0
+            } else {
+                space_y + absolute(across) / 2.0 + space_x * 2.0
+            }
+            if best == others.len() || score < best_score {
+                best = i
+                best_score = score
+            }
+        }
+    }
+    best
+}
+
 /// Fit a region into a display. `margin` is kept free at the display's edges
 /// and `gap` between windows, so each side facing another window gives up half.
 pub fn place(part: Rect, display: Rect, margin: Margin, gap: f64) -> Option<Rect> {
@@ -201,6 +232,10 @@ pub fn cells_c(cols: u32, rows: u32, a: u32, b: u32, mut out: Rect) -> i32 {
 /// Index of the display holding most of the window.
 @export("bloodsmith_display")
 pub fn display_c(window: Rect, displays: [Rect]) -> u64 { display_for(window, displays) }
+
+/// Index of the nearest window in a direction, or the number of windows when none is.
+@export("bloodsmith_toward")
+pub fn toward_c(from: Rect, others: [Rect], x: f64, y: f64) -> u64 { toward(from, others, x, y) }
 
 /// Index of the size that fits a display, or the number of sizes when none does.
 @export("bloodsmith_size")

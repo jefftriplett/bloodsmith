@@ -1,4 +1,4 @@
-// A plain window for `just selftest` to move around. It never takes the keyboard.
+// A plain window for `just selftest` to move around. It never takes the keyboard by itself.
 // A width and height as arguments make it refuse to be smaller than that.
 import AppKit
 

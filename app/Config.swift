@@ -15,7 +15,7 @@ struct Margin: Codable, Equatable {
 
 /// What a shortcut does. The names match `is_command` in core/config.blood.
 enum Command: String, Codable {
-    case region, anchor, undo, restore, grid, hints, reload, app
+    case region, anchor, focus, undo, restore, grid, hints, reload, app
     case nextDisplay = "next-display"
     case previousDisplay = "previous-display"
     case cheatSheet = "cheat-sheet"
@@ -89,6 +89,8 @@ struct Config: Codable {
             case .anchor:
                 let place = words.replacingOccurrences(of: "anchor ", with: "")
                 return "To \(place)" + (part.x < 0 || part.y < 0 ? " edge" : place == "center" ? "" : " corner")
+            case .focus:
+                return part.y == 0 ? "Focus window to the \(part.x < 0 ? "left" : "right")" : "Focus window \(part.y < 0 ? "above" : "below")"
             case .nextDisplay: return "To next display"
             case .previousDisplay: return "To previous display"
             case .undo: return "Undo last move"
@@ -105,7 +107,7 @@ struct Config: Codable {
             switch command {
             case .region: .resize
             case .anchor, .nextDisplay, .previousDisplay, .undo, .restore, .grid: .move
-            case .hints, .app: .apps
+            case .hints, .focus, .app: .apps
             case .shell: .commands
             case .reload, .cheatSheet: .bloodsmith
             }

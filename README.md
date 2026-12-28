@@ -12,6 +12,7 @@ and the grid picker.
 - Move windows to an edge or another display, and undo it
 - Show, hide or start apps with a shortcut
 - Jump between an app's windows with [letters](#window-hints)
+- Move the focus to the window [in a direction](#focus-by-direction)
 - See every shortcut on a [cheat sheet](#shortcuts), in a built-in [theme](#themes) or your own
 
 ## Requirements
@@ -41,6 +42,7 @@ just deploy HOST    # build, copy to another Mac over ssh, and start it there
 just doctor         # report missing permissions and conflicts
 just plan           # print where each hotkey would put a window; moves nothing
 just selftest       # move a test window through every shortcut and check it
+just selftest-focus # move the focus between test windows; takes the keyboard
 just icon           # redraw the app icon
 just bump           # move to the next version
 ```
@@ -258,6 +260,23 @@ bring that window to the front. A is the current window and S the one behind it.
 Minimized windows are included; windows on other Spaces are not. Escape closes.
 
 ![Four windows, each with a letter and its title](https://github.com/user-attachments/assets/ff7aebcd-49bb-4a0c-9a4d-d8ad0bdfcf73)
+
+## Focus by direction
+
+`focus-left`, `focus-right`, `focus-up` and `focus-down` bring the nearest window
+that way to the front, whatever app it belongs to and on any display. They have no
+shortcuts until you choose some:
+
+```toml
+[hotkeys]
+"ctrl+alt+h" = "focus-left"
+"ctrl+alt+j" = "focus-down"
+"ctrl+alt+k" = "focus-up"
+"ctrl+alt+l" = "focus-right"
+```
+
+Of two windows that are equally near, the one in front wins. Minimized windows and
+windows on other Spaces are left out.
 
 ## Versions
 

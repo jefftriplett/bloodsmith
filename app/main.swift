@@ -16,6 +16,9 @@ if let i = arguments.firstIndex(of: "--check"), i + 1 < arguments.count {
 if let i = arguments.firstIndex(of: "--selftest"), i + 1 < arguments.count, let pid = pid_t(arguments[i + 1]) {
     exit(selfTest(pid: pid))
 }
+if let i = arguments.firstIndex(of: "--selftest-focus") {
+    exit(selfTestFocus(pids: arguments[(i + 1)...].compactMap { pid_t($0) }))
+}
 
 let app = NSApplication.shared
 let delegate = AppDelegate()

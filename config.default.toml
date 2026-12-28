@@ -64,6 +64,8 @@ default = "3x2"
 #   anchor-left  anchor-right  anchor-top  anchor-bottom  anchor-center
 #   anchor-top-left  anchor-top-right  anchor-bottom-left  anchor-bottom-right
 #             move to that edge or corner without resizing
+#   focus-left  focus-right  focus-up  focus-down
+#             bring the nearest window that way to the front, in any app
 # A list of regions goes to the next one each time you press the shortcut:
 #   "hyper+left" = ["left", "left-third", "left-two-thirds"]
 # Modifiers: hyper ctrl alt shift cmd
