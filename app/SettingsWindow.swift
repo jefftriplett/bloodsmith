@@ -310,27 +310,39 @@ final class SettingsWindow {
             number.widthAnchor.constraint(equalToConstant: 18).isActive = true
             let size = "\(Int(display.frame.width.rounded())) x \(Int(display.frame.height.rounded()))"
             let text = NSStackView(views: [
-                label(display.name, .systemFont(ofSize: 15, weight: .medium), theme.text, width: 260),
-                label(size + (display.isMain ? ", main display" : ""), .systemFont(ofSize: 12), theme.quiet, width: 260),
+                label(display.name, .systemFont(ofSize: 15, weight: .medium), theme.text, width: 200),
+                label(size + (display.isMain ? ", main display" : ""), .systemFont(ofSize: 12), theme.quiet, width: 200),
             ])
             text.orientation = .vertical
             text.alignment = .leading
             text.spacing = 2
-            let grid = NSStackView(views: [
-                label("\(display.grid.cols) x \(display.grid.rows)", .monospacedDigitSystemFont(ofSize: 15, weight: .medium), theme.key, width: 90),
-                label(display.reason, .systemFont(ofSize: 12), theme.quiet, width: 110),
-            ])
+            let locked = state.values.isLocked, which = "display \(i + 1)"
+            let columns = choice("Columns on \(which)", (1...10).map(String.init), at: display.grid.cols - 1, locked: locked) { [weak self] in
+                self?.send(.displayGrid(display, Grid(cols: $0 + 1, rows: display.grid.rows)))
+            }
+            let lines = choice("Rows on \(which)", (1...4).map(String.init), at: display.grid.rows - 1, locked: locked) { [weak self] in
+                self?.send(.displayGrid(display, Grid(cols: display.grid.cols, rows: $0 + 1)))
+            }
+            let picker = NSStackView(views: [columns, label("x", .systemFont(ofSize: 14), theme.quiet, width: 20), lines])
+            picker.spacing = 6
+            let scopes = display.scopes
+            let scope = choice("Grid of \(which) is for", scopes.map(\.title), at: scopes.firstIndex { $0.scope == display.scope }, locked: locked) { [weak self] in
+                self?.send(.displayScope(display, scopes[$0].scope))
+            }
+            scope.widthAnchor.constraint(equalToConstant: 170).isActive = true
+            let grid = NSStackView(views: [picker, scope])
             grid.orientation = .vertical
             grid.alignment = .trailing
-            grid.spacing = 2
+            grid.spacing = 5
             let row = NSStackView(views: [number, text, NSView(), grid])
             row.spacing = 8
             row.widthAnchor.constraint(equalToConstant: width).isActive = true
             return row
         }
         let map = DisplayMap(displays, theme: theme, width: width, maxHeight: 250)
-        let note = label("Resolutions are the \"looks like\" size in System Settings. Set grids by resolution or name under [grid] in the config.",
-                         .systemFont(ofSize: 12), theme.quiet, width: width)
+        let note = label(state.values.isLocked ? "The config has a mistake, so these cannot be changed until it is fixed. See Setup."
+            : "Columns x rows, and which displays they are for. Resolutions are the \"looks like\" size in System Settings.",
+                         .systemFont(ofSize: 12), state.values.isLocked ? theme.warn : theme.quiet, width: width)
         return [map] + rows + [note, buttons([editButton(), ThemedButton("Done", theme: theme, isMain: true) { [weak self] in self?.close() }])]
     }
 

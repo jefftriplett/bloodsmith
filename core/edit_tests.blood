@@ -50,3 +50,28 @@ test "bad values and broken files are refused" {
     assert edit("theme = \"blood\"", "theme", "\"blood\"\ngap = 1").starts_with("refused: ")
     assert edit("nope = 1", "layout.gap", "2") == "refused: unknown setting \"nope\""
 }
+
+test "entries with quoted names can be added, changed and removed" {
+    let text = "[grid]\ndefault = \"3x2\"\n\n[grid.resolutions]\n\"2048+\" = \"6x4\" # big\n\n# Names\n[grid.displays]\n# \"Mine\" = \"8x4\"\n\n[hotkeys]\n"
+    let named = edit(text, "grid.displays.\"WQX DP (1)\"", "\"4x2\"")
+    let c = parse_config(std.bytes.of_str(named))?
+    assert c.displays.len() == 1 && c.displays[0].name == "WQX DP (1)" && c.displays[0].grid.cols == 4
+    assert named.replace("\"WQX DP (1)\" = \"4x2\"\n", "") == text
+    assert edit(named, "grid.displays.\"WQX DP (1)\"", "\"5x2\"") == named.replace("4x2", "5x2")
+    assert edit(named, "grid.displays.\"WQX DP (1)\"", "") == text
+    let sized = edit(text, "grid.resolutions.\"1920x1080\"", "\"4x2\"")
+    assert parse_config(std.bytes.of_str(sized))?.resolutions[1].key == "1920x1080"
+    assert edit(sized, "grid.resolutions.\"1920x1080\"", "") == text
+}
+
+test "a grid entry can be the first of its section" {
+    for start in ["", "[grid]\ndefault = \"3x2\"\n", "theme = \"dracula\"\n[layout]\ngap = 1\n"] {
+        let new = edit(start, "grid.displays.\"A \\\"B\\\" #1\"", "\"4x2\"")
+        let c = parse_config(std.bytes.of_str(new))?
+        assert c.displays.len() == 1 && c.displays[0].name == "A \"B\" #1"
+    }
+}
+
+test "removing what is not there is refused" {
+    assert edit("theme = \"blood\"", "layout.gap", "").starts_with("refused: could not change layout.gap")
+}

@@ -1,11 +1,13 @@
 namespace bloodsmith_core
 
 /// Change one setting and leave the rest of the file alone, comments included.
-/// `path` is such as `theme` or `layout.gap`, and `value` is TOML.
+/// `path` is such as `theme`, `layout.gap` or `grid.displays."My Display"`.
+/// `value` is TOML, or empty to remove the setting.
 /// The result is refused when it is not a config Bloodsmith can use.
 pub fn edit_config(text: str, path: str, value: str) -> str fails { BadConfig } {
     let _ = parse_config(std.bytes.of_str(text))?
-    let edited = match move try toml.set_value(text, path, value) {
+    let result = if value.is_empty() { try toml.delete_path(text, path) } else { try toml.set_value(text, path, value) }
+    let edited = match move result {
         .Ok(new) => new
         .Err(e) => fail BadConfig { msg: "could not change $path: $e" }
     }

@@ -72,14 +72,17 @@ away.
 
 These are saved in the config file below, one line at a time, so your comments and
 everything else in it stay as they are. You can use both: the window follows edits
-made in the file. Shortcuts, regions, apps, commands and your own themes are only
-in the file.
+made in the file. Shortcuts, regions, apps, commands, your own themes and
+[rules for a size and up](#grid-sizes) are only in the file.
 
 The **Displays** tab draws your displays as they are arranged, each with its grid.
-Below that it lists their names and resolutions, which is what
-[`[grid]`](#grid-sizes) needs, and which rule chose each grid.
+Choose a grid for each one below the map, and who it is for:
 
-![The Displays tab, with a map of three displays and the grid of each](https://github.com/user-attachments/assets/e6ebbf47-7cfc-4f06-83cc-ffa93d33d153)
+- **Only this display**, saved by name
+- **Every** display with that resolution
+- The rule it would follow otherwise: a size "and up", or the default grid
+
+![The Displays tab, with a map of three displays and the grid of each](https://github.com/user-attachments/assets/73910dae-6049-4052-aea0-0baa82b3cd2b)
 
 ## Config
 

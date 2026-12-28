@@ -142,8 +142,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func apply(_ change: SettingsChange) {
         do {
             if case .startAtLogin(let on) = change { try LoginItem.set(on) }
-            if let (path, value) = change.edit {
-                try Config.change(path, to: value)
+            let edits = change.edits
+            if !edits.isEmpty {
+                try Config.change(edits)
                 watcher?.skip()
                 reload()
             }

@@ -27,8 +27,8 @@ func printPlan() -> Int32 {
     guard let config = currentConfig() else { return 1 }
     let displays = Display.all()
     for display in displays {
-        let name = display.screen.localizedName, size = display.resolution, (grid, reason) = config.grid(for: display)
-        print("\(name): \(size.w)x\(size.h), grid \(grid.cols)x\(grid.rows) \(reason), usable \(display.area)")
+        let name = display.screen.localizedName, size = display.resolution, (grid, rule) = config.grid(for: display)
+        print("\(name): \(size.w)x\(size.h), grid \(grid.cols)x\(grid.rows) \(rule.words), usable \(display.area)")
     }
     guard let first = displays.first?.area else { return 1 }
     let window = CGRect(x: first.minX + 100, y: first.minY + 100, width: 800, height: 600)
