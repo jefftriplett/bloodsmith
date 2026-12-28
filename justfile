@@ -37,6 +37,12 @@ plan: build
 run: build
     open {{ bundle }}
 
+# Build, copy to ~/Applications on another Mac over ssh, and start it there
+deploy host: build
+    ssh {{ host }} 'mkdir -p ~/Applications; pkill -x Bloodsmith; true'
+    rsync -a --delete {{ bundle }}/ {{ host }}:Applications/Bloodsmith.app/
+    ssh {{ host }} 'open ~/Applications/Bloodsmith.app'
+
 # Remove build output
 clean:
     rm -rf build

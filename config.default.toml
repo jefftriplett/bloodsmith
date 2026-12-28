@@ -1,9 +1,9 @@
 # Bloodsmith config. Your copy lives at ~/.config/bloodsmith/config.toml
 # and is reloaded when you save it.
 
-# What "hyper" means in [hotkeys]. Hammerspoon has ctrl+alt+cmd today, so
-# this adds shift to let both run. Drop shift once you have switched.
-hyper = "ctrl+alt+shift+cmd"
+# What "hyper" means in [hotkeys]. Hammerspoon used the same shortcuts, so
+# quit it first. With both running, each key press does both things.
+hyper = "ctrl+alt+cmd"
 
 [layout]
 margin = 0   # points kept free at the edges of each display
@@ -44,14 +44,14 @@ default = "3x2"
 "hyper+right" = "right"
 "hyper+up" = "top"
 "hyper+down" = "bottom"
-"hyper+u" = "top-left"
-"hyper+i" = "top-right"
-"hyper+j" = "bottom-left"
-"hyper+k" = "bottom-right"
+"ctrl+alt+shift+left" = "top-left"
+"ctrl+alt+shift+up" = "top-right"
+"ctrl+alt+shift+down" = "bottom-left"
+"ctrl+alt+shift+right" = "bottom-right"
 "hyper+m" = "maximize"
 "hyper+c" = "center"
-"hyper+]" = "next-display"
-"hyper+[" = "previous-display"
+"ctrl+alt+right" = "next-display"
+"ctrl+alt+left" = "previous-display"
 "hyper+z" = "undo"
 "hyper+g" = "grid"
 "hyper+r" = "reload"

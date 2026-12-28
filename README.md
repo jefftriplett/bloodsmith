@@ -17,6 +17,7 @@ and the grid picker.
 just run            # build and start
 just test           # check, lint and test the Blood core
 just check-config ~/.config/bloodsmith/config.toml
+just deploy HOST    # build, copy to another Mac over ssh, and start it there
 just plan           # print where each hotkey would put a window; moves nothing
 ```
 
