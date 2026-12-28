@@ -35,8 +35,9 @@ that, set `BLOODSMITH_IDENTITY` to the name of a code signing certificate.
 
 Choose **Edit Config…** in the menu. That creates
 `~/.config/bloodsmith/config.toml` from [config.default.toml](config.default.toml),
-which documents every setting. Saving it reloads it. If it has a mistake, the
-menu says what is wrong and the last good config stays in use.
+which documents every setting. Saving it or pressing `hyper+r` reloads it, and a
+short message on screen confirms that. If it has a mistake, the message and the
+menu say what is wrong and the last good config stays in use.
 
 | Section | Sets |
 | ------- | ---- |

@@ -5,6 +5,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let mover = WindowMover()
     private let hotKeys = HotKeys()
     private let picker = GridPicker()
+    private let toast = Toast()
     private var watcher: ConfigWatcher?
     private var statusItem: NSStatusItem!
     private var config: Config!
@@ -20,7 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.menu = menu
 
         reload()
-        watcher = ConfigWatcher { [weak self] in self?.reload() }
+        watcher = ConfigWatcher { [weak self] in self?.reloadAndTell() }
         // macOS does not announce access changes, so look every two seconds.
         setupTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.refreshSetup() }
         setupTimer?.tolerance = 1
@@ -88,6 +89,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if alert.runModal() == .alertFirstButtonReturn, !trusted { NSWorkspace.shared.open(Setup.accessibilityPane) }
     }
 
+    private func reloadAndTell() {
+        reload()
+        if let problem {
+            toast.show("Config not reloaded: \(problem)", symbol: "exclamationmark.triangle.fill", seconds: 4)
+        } else if !unavailable.isEmpty {
+            toast.show("Config reloaded, but could not register \(unavailable.joined(separator: ", "))",
+                       symbol: "exclamationmark.triangle.fill", seconds: 4)
+        } else {
+            toast.show("Config reloaded", symbol: "checkmark.circle.fill")
+        }
+    }
+
     @objc private func editConfig() {
         let file = Config.userFile
         do {
@@ -104,10 +117,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Commands
 
     private func run(_ hotkey: Config.Hotkey) {
-        if hotkey.command == .reload { return reload() }
+        if hotkey.command == .reload { return reloadAndTell() }
         if hotkey.command == .grid, picker.isOpen { return picker.close() }
         guard AXIsProcessTrusted() else {
             refreshSetup()
+            toast.show("Accessibility access is off. Choose Check Setup… in the Bloodsmith menu.",
+                       symbol: "exclamationmark.triangle.fill", seconds: 4)
             return NSSound.beep()
         }
         guard let app = NSWorkspace.shared.frontmostApplication,
