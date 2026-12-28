@@ -40,6 +40,13 @@ middle-third     = { x = 0,      y = 0.3333, w = 1,      h = 0.3334 }
 bottom-third     = { x = 0,      y = 0.6667, w = 1,      h = 0.3333 }
 center       = { x = 0.2, y = 0.2, w = 0.6, h = 0.6 }
 
+# Layouts put the windows of several apps in place at once. Give one a shortcut
+# in [hotkeys] by its name. An app takes a region, or a region and a display.
+# copy-layout copies where your windows are now, to paste here.
+# [layouts.work]
+# "Safari" = { region = "left-two-thirds", display = "Studio Display" }
+# "Slack" = "right-third"
+
 # Grids for the picker, columns x rows, up to 10x4.
 [grid]
 default = "3x2"
@@ -57,13 +64,14 @@ default = "3x2"
 [grid.displays]
 # "Studio Display" = "8x4"
 
-# Shortcut = region name, or one of these commands:
+# Shortcut = region name, layout name, or one of these commands:
 #   next-display  previous-display  grid  hints  reload  cheat-sheet
 #   undo      back to the last place; again to return
 #   restore   back to where the window was before Bloodsmith first moved it
 #   anchor-left  anchor-right  anchor-top  anchor-bottom  anchor-center
 #   anchor-top-left  anchor-top-right  anchor-bottom-left  anchor-bottom-right
 #             move to that edge or corner without resizing
+#   copy-layout  copy where the windows are now, as a layout
 #   focus-left  focus-right  focus-up  focus-down
 #             bring the nearest window that way to the front, in any app
 # A list of regions goes to the next one each time you press the shortcut:

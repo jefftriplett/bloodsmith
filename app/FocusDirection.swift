@@ -3,7 +3,7 @@ import ApplicationServices
 
 /// Brings the nearest window in a direction to the front, whatever app it is in.
 enum FocusDirection {
-    private struct Candidate {
+    struct Candidate {
         var pid: pid_t
         var frame: CGRect
     }
@@ -37,7 +37,7 @@ enum FocusDirection {
 
     /// Every app's windows on this Space, front to back. Reading their frames
     /// needs no Screen Recording access; only titles do.
-    private static func onScreen() -> [Candidate] {
+    static func onScreen() -> [Candidate] {
         let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[CFString: Any]] ?? []
         return list.compactMap { info in
             guard info[kCGWindowLayer] as? Int == 0, info[kCGWindowAlpha] as? Double ?? 1 > 0,
@@ -47,7 +47,7 @@ enum FocusDirection {
         }
     }
 
-    private static func near(_ a: CGRect, _ b: CGRect) -> Bool {
+    static func near(_ a: CGRect, _ b: CGRect) -> Bool {
         abs(a.minX - b.minX) <= 2 && abs(a.minY - b.minY) <= 2 && abs(a.width - b.width) <= 2 && abs(a.height - b.height) <= 2
     }
 }

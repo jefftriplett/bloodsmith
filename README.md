@@ -8,6 +8,7 @@ and the grid picker.
 ![Windows snapped to halves, quarters and thirds, each showing its shortcut](https://github.com/user-attachments/assets/6addfe12-c6f9-447c-b984-7bf1fee5f8a6)
 
 - Snap windows to halves, quarters, thirds or your own regions
+- Put every app's windows in place with [one shortcut](#layouts)
 - Pick any area from a [grid](#grid-picker)
 - Move windows to an edge or another display, and undo it
 - Show, hide or start apps with a shortcut
@@ -43,6 +44,7 @@ just doctor         # report missing permissions and conflicts
 just plan           # print where each hotkey would put a window; moves nothing
 just selftest       # move a test window through every shortcut and check it
 just selftest-focus # move the focus between test windows; takes the keyboard
+just layout         # print where your windows are now, as a layout
 just icon           # redraw the app icon
 just bump           # move to the next version
 ```
@@ -106,8 +108,9 @@ menu say what is wrong and the last good config stays in use.
 | `[themes.NAME]` | [Your own theme](#your-own-theme) |
 | `[layout]` | Margin at display edges, together or one by one, and gap between windows |
 | `[regions]` | Named places, as fractions of a display |
+| `[layouts.NAME]` | [Places for several apps](#layouts) at once |
 | `[grid]` | Picker grid size: by default, by resolution, and by display name |
-| `[hotkeys]` | Shortcut to region name or command, or to [several regions](#several-regions-on-one-shortcut) |
+| `[hotkeys]` | Shortcut to region name, layout name or command, or to [several regions](#several-regions-on-one-shortcut) |
 | `[apps]` | Shortcut to an app: brings it to the front, or hides it when it is already there |
 | `[commands]` | Shortcut to a [command of your own](#your-own-commands) |
 
@@ -212,6 +215,29 @@ home folder, as you, so only add ones you trust.
 | Spaces | Not supported: macOS has no public way to move a window to another Space |
 | AppleScript | Not supported |
 
+## Layouts
+
+A layout puts the windows of several apps in place at once:
+
+```toml
+[layouts.work]
+"Safari" = { region = "left-two-thirds", display = "Studio Display" }
+"Slack" = "right-third"
+"Notes" = { region = { x = 0.7, y = 0.5, w = 0.3, h = 0.5 } }
+
+[hotkeys]
+"hyper+0" = "work"
+"hyper+shift+0" = "copy-layout"
+```
+
+To make one from the windows you have open, use `copy-layout` or run `just layout`.
+Paste the result into the config and change `NAME`. It has the front window of each app.
+
+- Apps go by their name in Finder or their bundle ID. Ones that are not running stay closed.
+- All of an app's windows on this Space go to the same place, except minimized ones and dialogs.
+- Without `display`, or when that display is not connected, a window stays on the one it is on.
+- `undo` and `restore` work on each window by itself.
+
 ## Grid picker
 
 `hyper+g` shows the grid on every display. Press the keys of two cells, or drag
@@ -298,4 +324,4 @@ shows the change.
 | `app/` | The Swift app |
 | `tools/icon.swift` | Draws the app icon |
 | `tools/testwindow.swift` | The window `just selftest` moves |
-| `tools/selftest.toml` | Shortcuts it tries besides the default ones |
+| `tools/selftest.toml`, `tools/selftest-layouts.toml` | Shortcuts and layouts it tries besides the default ones |

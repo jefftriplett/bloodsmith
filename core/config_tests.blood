@@ -56,7 +56,7 @@ test "mistakes are named" {
     assert problem("[regions]\na = { x = 0.6, y = 0, w = 0.6, h = 1 }") == "regions.a runs off the display"
     assert problem("[regions]\na = { x = 0, y = 0, w = 0.6 }") == "regions.a.h must be a number from 0 to 1"
     assert problem("[regions]\nundo = { x = 0, y = 0, w = 1, h = 1 }") == "regions.undo: that name is a built-in command"
-    assert problem("[hotkeys]\n\"cmd+m\" = \"max\"") == "hotkeys.\"cmd+m\": no region or command named \"max\""
+    assert problem("[hotkeys]\n\"cmd+m\" = \"max\"") == "hotkeys.\"cmd+m\": no region, layout or command named \"max\""
     assert problem("[hotkeys]\n\"hyper+m\" = \"undo\"") == "hotkeys.\"hyper+m\": hyper is not set"
     assert problem("[hotkeys]\n\"cmd+nope\" = \"undo\"") == "hotkeys.\"cmd+nope\": unknown key \"nope\""
     assert problem("[hotkeys]\n\"m\" = \"undo\"") == "hotkeys.\"m\" needs ctrl, alt, cmd or hyper"
@@ -89,7 +89,7 @@ test "a shortcut can go through several regions" {
     assert problem("$regions\"cmd+left\" = []") == "hotkeys.\"cmd+left\" must list at least one region"
     assert problem("$regions\"cmd+left\" = [\"left\", 4]") == "hotkeys.\"cmd+left\" must list the names of regions"
     assert problem("$regions\"cmd+left\" = [\"left\", \"undo\"]") == "hotkeys.\"cmd+left\": no region named \"undo\". A list can only have regions"
-    assert problem("$regions\"cmd+left\" = 4") == "hotkeys.\"cmd+left\" must name a region or command"
+    assert problem("$regions\"cmd+left\" = 4") == "hotkeys.\"cmd+left\" must name a region, layout or command"
 }
 
 test "margins can differ by edge" {
@@ -116,6 +116,29 @@ test "focus commands know their direction" {
     assert c.hotkeys[0].part.x == -1.0 && c.hotkeys[0].part.y == 0.0
     assert c.hotkeys[1].part.x == 0.0 && c.hotkeys[1].part.y == 1.0
     assert problem("[regions]\nfocus-up = { x = 0, y = 0, w = 1, h = 1 }") == "regions.focus-up: that name is a built-in command"
+}
+
+test "a layout places apps" {
+    let top = "[regions]\nleft = { x = 0, y = 0, w = 0.5, h = 1 }\n"
+    let c = parse_config(std.bytes.of_str("$top[layouts.work]\nSlack = \"left\"\n\"us.zoom.xos\" = { region = { x = 0.5, y = 0, w = 0.25, h = 1 }, display = \"Studio Display\" }\n[hotkeys]\n\"cmd+0\" = \"work\""))?
+    assert c.regions.len() == 1 && c.regions[0].name == "left"
+    assert c.layouts.len() == 1 && c.layouts[0].name == "work"
+    assert c.layouts[0].places[0].app == "Slack" && c.layouts[0].places[0].part.w == 0.5
+    assert c.layouts[0].places[0].display == ""
+    assert c.layouts[0].places[1].app == "us.zoom.xos" && c.layouts[0].places[1].part.w == 0.25
+    assert c.layouts[0].places[1].display == "Studio Display"
+    assert c.hotkeys[0].command == "layout" && c.hotkeys[0].title == "work"
+}
+
+test "layout mistakes are named" {
+    let top = "[regions]\nleft = { x = 0, y = 0, w = 0.5, h = 1 }\n"
+    assert problem("$top[layouts.work]\nSlack = \"lfet\"") == "layouts.work.\"Slack\": no region named \"lfet\""
+    assert problem("$top[layouts.work]\nSlack = 4") == "layouts.work.\"Slack\" must name a region"
+    assert problem("$top[layouts.work]\nSlack = { display = \"A\" }") == "layouts.work.\"Slack\" must have a region"
+    assert problem("$top[layouts.work]\nSlack = { region = \"left\", display = 2 }") == "layouts.work.\"Slack\".display must be the name of a display"
+    assert problem("$top[layouts.work]\nSlack = { region = { x = 0, y = 0, w = 2, h = 1 } }") == "layouts.work.\"Slack\".region.w must be a number from 0 to 1"
+    assert problem("$top[layouts.left]\nSlack = \"left\"") == "layouts.left: a region has that name"
+    assert problem("$top[layouts.undo]\nSlack = \"left\"") == "layouts.undo: that name is a built-in command"
 }
 
 test "a theme is optional but must exist" {

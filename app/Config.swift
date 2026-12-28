@@ -15,10 +15,11 @@ struct Margin: Codable, Equatable {
 
 /// What a shortcut does. The names match `is_command` in core/config.blood.
 enum Command: String, Codable {
-    case region, anchor, focus, undo, restore, grid, hints, reload, app
+    case region, anchor, focus, layout, undo, restore, grid, hints, reload, app
     case nextDisplay = "next-display"
     case previousDisplay = "previous-display"
     case cheatSheet = "cheat-sheet"
+    case copyLayout = "copy-layout"
     /// From `[commands]`.
     case shell
 }
@@ -64,6 +65,24 @@ struct Config: Codable {
         var rect: CGRect { CGRect(x: x, y: y, width: w, height: h) }
     }
 
+    struct NamedRegion: Codable {
+        var name: String
+        var part: Region
+    }
+
+    /// Where the windows of each app go.
+    struct Layout: Codable {
+        struct Place: Codable {
+            var app: String
+            var part: Region
+            /// Empty to stay on the display the window is on.
+            var display: String
+        }
+
+        var name: String
+        var places: [Place]
+    }
+
     struct Hotkey: Codable {
         var keys: String
         var mods: Int
@@ -93,6 +112,8 @@ struct Config: Codable {
                 return part.y == 0 ? "Focus window to the \(part.x < 0 ? "left" : "right")" : "Focus window \(part.y < 0 ? "above" : "below")"
             case .nextDisplay: return "To next display"
             case .previousDisplay: return "To previous display"
+            case .layout: return "Arrange windows: \(title)"
+            case .copyLayout: return "Copy windows as a layout"
             case .undo: return "Undo last move"
             case .restore: return "Restore original place"
             case .grid: return "Choose on a grid"
@@ -106,7 +127,7 @@ struct Config: Codable {
         var section: Section {
             switch command {
             case .region: .resize
-            case .anchor, .nextDisplay, .previousDisplay, .undo, .restore, .grid: .move
+            case .anchor, .nextDisplay, .previousDisplay, .undo, .restore, .grid, .layout, .copyLayout: .move
             case .hints, .focus, .app: .apps
             case .shell: .commands
             case .reload, .cheatSheet: .bloodsmith
@@ -147,6 +168,8 @@ struct Config: Codable {
     var grid: Grid
     var resolutions: [SizeGrid]
     var displays: [DisplayGrid]
+    var regions: [NamedRegion]
+    var layouts: [Layout]
     var hotkeys: [Hotkey]
 
     /// In the order macOS uses.
@@ -157,8 +180,7 @@ struct Config: Codable {
     /// A display's name wins over its resolution. An exact name wins over
     /// "WQX DP", which also matches "WQX DP (2)".
     func grid(for display: Display) -> (grid: Grid, rule: GridRule) {
-        let name = display.screen.localizedName
-        let plain = name.replacingOccurrences(of: #" \(\d+\)$"#, with: "", options: .regularExpression)
+        let name = display.screen.localizedName, plain = display.plainName
         if let named = displays.first(where: { $0.name == name }) ?? displays.first(where: { $0.name == plain }) {
             return (named.grid, .name(named.name))
         }
