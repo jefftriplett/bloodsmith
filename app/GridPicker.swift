@@ -181,10 +181,7 @@ private final class GridView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        // Dracula, like the Hammerspoon cheat sheet.
-        let background = NSColor(srgbRed: 0.157, green: 0.165, blue: 0.212, alpha: 1)
-        let purple = NSColor(srgbRed: 0.741, green: 0.576, blue: 0.976, alpha: 1)
-        let pink = NSColor(srgbRed: 1, green: 0.475, blue: 0.776, alpha: 1)
+        let theme = Theme.named(config.theme)
         let chosen = first.flatMap { a in Core.cells(grid, a, last ?? a) }
 
         for (cell, frame) in frames.enumerated() where frame != .zero {
@@ -192,15 +189,15 @@ private final class GridView: NSView {
                                  y: (CGFloat(cell / grid.cols) + 0.5) / CGFloat(grid.rows))
             let isChosen = chosen?.contains(middle) ?? false
             let path = NSBezierPath(roundedRect: frame.insetBy(dx: 3, dy: 3), xRadius: 10, yRadius: 10)
-            (isChosen ? pink.withAlphaComponent(0.55) : background.withAlphaComponent(isActive ? 0.72 : 0.4)).setFill()
+            (isChosen ? theme.key.withAlphaComponent(0.55) : theme.background.withAlphaComponent(isActive ? 0.72 : 0.4)).setFill()
             path.fill()
-            (isActive ? purple : purple.withAlphaComponent(0.35)).setStroke()
+            (isActive ? theme.title : theme.title.withAlphaComponent(0.35)).setStroke()
             path.lineWidth = 2
             path.stroke()
 
             let text = NSAttributedString(string: GridPicker.label(cell, in: grid), attributes: [
                 .font: NSFont.monospacedSystemFont(ofSize: min(frame.width, frame.height) * 0.3, weight: .bold),
-                .foregroundColor: NSColor.white.withAlphaComponent(isActive ? 0.95 : 0.4),
+                .foregroundColor: theme.text.withAlphaComponent(isActive ? 0.95 : 0.4),
             ])
             let size = text.size()
             text.draw(at: CGPoint(x: frame.midX - size.width / 2, y: frame.midY - size.height / 2))
