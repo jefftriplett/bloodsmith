@@ -60,6 +60,8 @@ does the same, right-clicking it shows the menu, and a problem adds a `!` badge.
 
 Run `just certificate` once on each Mac that builds Bloodsmith. It adds a
 self-signed certificate to the login keychain, and builds use it from then on.
+It asks for your login password, so `codesign` can use the key. If signing fails
+with `errSecInternalComponent`, run it again.
 Without one, builds are ad hoc signed and macOS drops Accessibility access after
 a rebuild. Set `BLOODSMITH_IDENTITY` to use another certificate.
 
