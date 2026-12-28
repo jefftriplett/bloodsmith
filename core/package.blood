@@ -1,6 +1,6 @@
 Package {
     name: "bloodsmith_core"
-    version: "0.1.0"
+    version: "2026.12.1"
     ffi: Ffi { symbols: ["bloodsmith_config", "bloodsmith_place", "bloodsmith_anchor", "bloodsmith_carry", "bloodsmith_cells", "bloodsmith_display", "bloodsmith_size", "bloodsmith_edit"] }
     deps: [Dep { name: "toml", source: .Blood }]
 }

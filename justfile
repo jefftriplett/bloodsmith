@@ -102,6 +102,14 @@ deploy host: build
     rsync -a --delete {{ bundle }}/ {{ host }}:Applications/Bloodsmith.app/
     ssh {{ host }} 'open ~/Applications/Bloodsmith.app'
 
+# Move to the next version, YYYY.MM.N, with a commit and a tag. Does not push.
+bump *args:
+    uvx bumpver update {{ args }}
+
+# Show what `just bump` would change
+bump-dry *args:
+    @just bump --dry {{ args }}
+
 # Remove build output
 clean:
     rm -rf build

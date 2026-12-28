@@ -20,6 +20,7 @@ struct SetupCheck: Equatable {
 }
 
 enum Setup {
+    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
     static let bundleID = "com.jefftriplett.bloodsmith"
     static let accessibilityPane = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
 
@@ -100,6 +101,7 @@ func doctor() -> Int32 {
     do { missingApps = AppToggle.missing(in: try Config.load(hasOwn ? Config.userFile : Config.defaultFile)) } catch { problem = "\(error)" }
 
     print("app: \(Bundle.main.bundlePath)")
+    print("version: \(Setup.version)")
     print("config: \(hasOwn ? Config.userFile.path : "bundled default")")
     if getppid() != 1 { print("note: started from another program, so Accessibility may be that program's. Use `just doctor`.") }
     let checks = Setup.checks(configProblem: problem, unavailable: nil, missingApps: missingApps, copies: 1)
