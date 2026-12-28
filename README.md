@@ -95,6 +95,14 @@ single cell. Tab moves to the next display and Escape closes.
 
 ![A 6x4 grid with a key on each cell](https://github.com/user-attachments/assets/42a3807d-4b94-4967-9245-cb36fad438a9)
 
+## Window hints
+
+`hyper+.` puts a letter on each window of the app you are in. Press the letter to
+bring that window to the front. A is the current window and S the one behind it.
+Minimized windows are included; windows on other Spaces are not. Escape closes.
+
+![Four windows, each with a letter and its title](https://github.com/user-attachments/assets/ff7aebcd-49bb-4a0c-9a4d-d8ad0bdfcf73)
+
 ## Layout
 
 | Path | Contents |

@@ -56,7 +56,6 @@ what Accessibility access is tied to. Done on the Studio, not on the Mini.
 ## Not built yet
 
 - Overview: a map of all displays and their windows
-- Window hints (hyper+.)
 - The Studio's 2x2 display layout and the hyper+F swap of the two identical WQX
   panels, from `display_grid.lua`. It should only run on the Studio.
 
@@ -64,7 +63,7 @@ what Accessibility access is tied to. Done on the Studio, not on the Mini.
 
 - Syncthing mirrors `~/Projects/bloodsmith`, including `.git`, between the Macs.
   Work on one Mac at a time, and check `git status` is clean before starting.
-  The repo is also on GitHub: `jefftriplett/bloodsmith`, private.
+  The repo is also on GitHub: `jefftriplett/bloodsmith`, public.
 - The user asked for TOML config, with sizes, grids and hotkeys configurable.
 - The user asked whether Swift is needed. Answer given: not strictly, since Blood
   can call macOS APIs, but keep it for now. No decision to change it.

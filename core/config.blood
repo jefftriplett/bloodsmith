@@ -210,7 +210,7 @@ priv fn is_theme(name: str) -> bool { name == "blood" || name == "blood-light" |
 
 /// Commands that are not regions. app/Config.swift has the same list.
 priv fn is_command(name: str) -> bool {
-    name == "next-display" || name == "previous-display" || name == "undo" || name == "restore" || name == "grid" || name == "reload" || name == "cheat-sheet"
+    name == "next-display" || name == "previous-display" || name == "undo" || name == "restore" || name == "grid" || name == "hints" || name == "reload" || name == "cheat-sheet"
 }
 
 priv fn entries(v: toml.Value, at: str) -> Vec<toml.Entry> fails { BadConfig } {
