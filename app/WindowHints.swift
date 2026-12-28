@@ -49,11 +49,12 @@ final class WindowHints {
         // The last one ordered is on top, so go back to front.
         panels.reversed().forEach { $0.orderFrontRegardless() }
         panels[0].makeKey()
+        let grace = FocusGrace()
 
         observer = NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: nil, queue: .main) { [weak self] _ in
             // Moving between our own panels is fine; anything else closes.
             DispatchQueue.main.async {
-                guard let self, !self.panels.contains(where: \.isKeyWindow) else { return }
+                guard let self, !self.panels.contains(where: \.isKeyWindow), !grace.hold(self.panels.first) else { return }
                 self.close()
             }
         }

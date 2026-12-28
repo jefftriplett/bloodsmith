@@ -45,11 +45,13 @@ final class GridPicker {
         panels.forEach { $0.orderFrontRegardless() }
         activate(active)
 
+        let grace = FocusGrace()
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: NSWindow.didResignKeyNotification, object: nil, queue: .main) { [weak self] _ in
             // Moving between our own panels is fine; anything else closes.
             DispatchQueue.main.async {
-                guard let self, !self.panels.contains(where: \.isKeyWindow) else { return }
+                guard let self, !self.panels.contains(where: \.isKeyWindow),
+                      !(self.panels.indices.contains(self.active) && grace.hold(self.panels[self.active])) else { return }
                 self.close()
             }
         })
