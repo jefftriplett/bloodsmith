@@ -16,6 +16,7 @@ enum Command: String, Codable {
     case region, anchor, undo, restore, grid, reload, app
     case nextDisplay = "next-display"
     case previousDisplay = "previous-display"
+    case cheatSheet = "cheat-sheet"
 }
 
 /// A checked config, as the Blood core hands it over.
@@ -38,10 +39,36 @@ struct Config: Codable {
         var title: String
         var part: Region
 
-        /// Apps given by bundle ID show their real name.
-        var menuTitle: String {
-            guard command == .app, let url = AppToggle.find(title) else { return title }
-            return url.deletingPathExtension().lastPathComponent
+        /// What it does, for the menu and the cheat sheet.
+        var label: String {
+            let words = title.replacingOccurrences(of: "-", with: " ")
+            switch command {
+            // Apps given by bundle ID show their real name.
+            case .app: return AppToggle.find(title)?.deletingPathExtension().lastPathComponent ?? title
+            case .region: return words.prefix(1).uppercased() + words.dropFirst()
+            case .anchor:
+                let place = words.replacingOccurrences(of: "anchor ", with: "")
+                return "To \(place)" + (part.x < 0 || part.y < 0 ? " edge" : place == "center" ? "" : " corner")
+            case .nextDisplay: return "To next display"
+            case .previousDisplay: return "To previous display"
+            case .undo: return "Undo last move"
+            case .restore: return "Restore original place"
+            case .grid: return "Choose on a grid"
+            case .reload: return "Reload config"
+            case .cheatSheet: return "Show shortcuts"
+            }
+        }
+
+        /// In the order macOS uses.
+        var modifierSymbols: String {
+            (mods & 1 != 0 ? "⌃" : "") + (mods & 2 != 0 ? "⌥" : "") + (mods & 4 != 0 ? "⇧" : "") + (mods & 8 != 0 ? "⌘" : "")
+        }
+
+        var keySymbol: String {
+            let key = (keys.split(separator: "+").last ?? "").trimmingCharacters(in: .whitespaces).lowercased()
+            let symbols = ["left": "←", "right": "→", "up": "↑", "down": "↓", "return": "↩", "enter": "↩", "space": "␣", "tab": "⇥",
+                           "escape": "⎋", "delete": "⌫", "forwarddelete": "⌦", "home": "↖", "end": "↘", "pageup": "⇞", "pagedown": "⇟"]
+            return symbols[key] ?? key.uppercased()
         }
 
         /// The core's bits are ctrl 1, alt 2, shift 4, cmd 8.

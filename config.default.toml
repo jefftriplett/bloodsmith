@@ -46,7 +46,7 @@ default = "3x2"
 "EDIIG0216" = "6x4"
 
 # Shortcut = region name, or one of these commands:
-#   next-display  previous-display  grid  reload
+#   next-display  previous-display  grid  reload  cheat-sheet
 #   undo      back to the last place; again to return
 #   restore   back to where the window was before Bloodsmith first moved it
 #   anchor-left  anchor-right  anchor-top  anchor-bottom  anchor-center
@@ -80,6 +80,7 @@ default = "3x2"
 "hyper+shift+z" = "restore"
 "hyper+g" = "grid"
 "hyper+r" = "reload"
+"hyper+/" = "cheat-sheet"
 
 # Shortcut = app to bring to the front, or to hide when it is already there.
 # Use the app's name in Finder, or its bundle ID.
