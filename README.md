@@ -33,6 +33,8 @@ Opening Bloodsmith while it is running shows the same list, which helps when a
 menu bar manager hides the icon.
 `just doctor ~/Applications/Bloodsmith.app` checks an installed copy.
 
+![The setup window with every check passing](https://github.com/user-attachments/assets/52229904-203b-41d5-9c73-9b557e78bfc0)
+
 Run `just certificate` once on each Mac that builds Bloodsmith. It adds a
 self-signed certificate to the login keychain, and builds use it from then on.
 Without one, builds are ad hoc signed and macOS drops Accessibility access after
@@ -59,9 +61,17 @@ menu say what is wrong and the last good config stays in use.
 | `[hotkeys]` | Shortcut to region name or command |
 | `[apps]` | Shortcut to an app: brings it to the front, or hides it when it is already there |
 
+### Themes
+
+`blood` is the default. `blood-light` and `dracula` are the other two.
+
+![The cheat sheet in the blood, blood-light and dracula themes](https://github.com/user-attachments/assets/aa2902eb-3c91-4983-8494-fb5b6002726d)
+
 ## Shortcuts
 
 `hyper+/` shows every shortcut in your config. Any key or click closes it.
+
+![The cheat sheet, listing shortcuts under Resize, Move, Apps and Bloodsmith](https://github.com/user-attachments/assets/728f5f49-dab5-4c4d-ae2f-a7286a2773e4)
 
 ## Coming from SizeUp
 
@@ -82,6 +92,8 @@ menu say what is wrong and the last good config stays in use.
 `hyper+g` shows the grid on every display. Press the keys of two cells, or drag
 over them, and the window fills everything between. Press one key twice for a
 single cell. Tab moves to the next display and Escape closes.
+
+![A 6x4 grid with a key on each cell](https://github.com/user-attachments/assets/42a3807d-4b94-4967-9245-cb36fad438a9)
 
 ## Layout
 
