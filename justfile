@@ -51,10 +51,15 @@ selftest: build
     #!/usr/bin/env bash
     set -euo pipefail
     swiftc -swift-version 5 tools/testwindow.swift -o build/testwindow
-    build/testwindow &
-    window=$!
+    window=
     trap 'kill "$window" 2>/dev/null || true' EXIT
-    BLOODSMITH_CONFIG=config.default.toml {{ bundle }}/Contents/MacOS/Bloodsmith --selftest "$window"
+    # An ordinary window, then one that refuses to be smaller than 800x600.
+    for size in "" "800 600"; do
+        build/testwindow $size &
+        window=$!
+        BLOODSMITH_CONFIG=config.default.toml {{ bundle }}/Contents/MacOS/Bloodsmith --selftest "$window"
+        kill "$window"
+    done
 
 # Create a self-signed certificate in the login keychain, so rebuilds keep Accessibility access
 certificate:

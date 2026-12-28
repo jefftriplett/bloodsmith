@@ -224,8 +224,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         switch hotkey.command {
         case .grid:
-            picker.open(window: frame, config: config) { [weak self] target in
-                if self?.mover.move(window, to: target) != true { NSSound.beep() }
+            picker.open(window: frame, config: config) { [weak self, config = config!] target in
+                if self?.mover.fit(window, to: target, config: config) != true { NSSound.beep() }
             }
         case .undo:
             if !mover.undo(on: window) { NSSound.beep() }

@@ -109,6 +109,21 @@ pub fn anchor(window: Rect, display: Rect, margin: Margin, x: f64, y: f64) -> Op
     })
 }
 
+/// Where to put a window that would not take the size it was given. When it is
+/// bigger than `target`, it moves just enough to be all on the display. One too
+/// big for the display lines up with its left or top edge.
+pub fn settle(window: Rect, target: Rect, display: Rect, margin: Margin) -> Rect {
+    let area = inside(display, margin)
+    // Apps round to whole points, which is not worth another move.
+    let near: f64 = 1.0
+    Rect {
+        x: if window.w > target.w + near { clamp(window.x, area.x, area.x + area.w - window.w) } else { window.x }
+        y: if window.h > target.h + near { clamp(window.y, area.y, area.y + area.h - window.h) } else { window.y }
+        w: window.w
+        h: window.h
+    }
+}
+
 /// Move a window between displays, keeping its relative size and position,
 /// and keeping all of it on the target display.
 pub fn carry(window: Rect, from: Rect, to: Rect) -> Option<Rect> {
@@ -160,6 +175,12 @@ pub fn place_c(part: Rect, display: Rect, margin: Margin, gap: f64, mut out: Rec
 pub fn anchor_c(window: Rect, display: Rect, margin: Margin, x: f64, y: f64, mut out: Rect) -> i32 {
     let .Some(target) = anchor(window, display, margin, x, y) else { return 0 }
     out = target
+    1
+}
+
+@export("bloodsmith_settle")
+pub fn settle_c(window: Rect, target: Rect, display: Rect, margin: Margin, mut out: Rect) -> i32 {
+    out = settle(window, target, display, margin)
     1
 }
 
