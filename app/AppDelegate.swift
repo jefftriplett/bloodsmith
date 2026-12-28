@@ -218,6 +218,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             return
         }
+        if hotkey.command == .layout { return arrange(hotkey.title) }
+        if hotkey.command == .copyLayout { return copyLayout() }
         guard let app = NSWorkspace.shared.frontmostApplication,
               let window = AXWindow.focused(pid: app.processIdentifier), let frame = window.frame else {
             return NSSound.beep()
@@ -251,6 +253,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
+    }
+
+    private func arrange(_ name: String) {
+        picker.close()
+        guard let layout = config.layouts.first(where: { $0.name == name }) else { return }
+        let count = Layouts.apply(layout, with: mover, config: config)
+        if count == 0 {
+            toast.show("\(name): none of its apps have windows here", symbol: "macwindow", seconds: 3)
+        } else {
+            toast.show("\(name): \(count) window\(count == 1 ? "" : "s") in place", symbol: "checkmark.circle.fill")
+        }
+    }
+
+    private func copyLayout() {
+        picker.close()
+        guard let text = Layouts.current(config) else {
+            return toast.show("There are no windows here to copy", symbol: "macwindow", seconds: 2)
+        }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        toast.show("Layout copied. Paste it into the config and give it a name.", symbol: "doc.on.clipboard", seconds: 4)
     }
 
     private func runShell(_ hotkey: Config.Hotkey) {

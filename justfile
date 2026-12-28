@@ -45,6 +45,10 @@ check-config file="config.default.toml": build
 plan: build
     {{ bundle }}/Contents/MacOS/Bloodsmith --plan
 
+# Print where the windows are now, as a layout for the config. The terminal needs Accessibility access.
+layout: build
+    @{{ bundle }}/Contents/MacOS/Bloodsmith --layout
+
 # Move a test window through every shortcut in the default config, and tools/selftest.toml, and check where it lands.
 # The terminal needs Accessibility access.
 selftest: build
@@ -55,6 +59,7 @@ selftest: build
     trap 'kill "$window" 2>/dev/null || true' EXIT
     # The extra shortcuts belong in [hotkeys], so put them right below its heading.
     sed '/^\[hotkeys\]/r tools/selftest.toml' config.default.toml > build/selftest.toml
+    cat tools/selftest-layouts.toml >> build/selftest.toml
     # An ordinary window, then one that refuses to be smaller than 800x600.
     for size in "" "800 600"; do
         build/testwindow $size &

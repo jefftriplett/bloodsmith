@@ -53,9 +53,9 @@ pub struct Hotkey {
     pub mods: u32
     /// macOS virtual key code.
     pub code: u32
-    /// A built-in command, `region`, `anchor`, `focus`, `app` or `shell`.
+    /// A built-in command, `region`, `anchor`, `focus`, `layout`, `app` or `shell`.
     pub command: str
-    /// The region's, app's or shell command's name, or the command again.
+    /// The region's, layout's, app's or shell command's name, or the command again.
     /// With several regions, all their names.
     pub title: str
     /// What a shell command runs. Empty for everything else.
@@ -65,6 +65,28 @@ pub struct Hotkey {
     pub part: Region
     /// Where pressing the shortcut again goes, after `part`. Mostly empty.
     pub cycle: Vec<Region>
+}
+
+/// A region with its name, so a window's place can be given that name again.
+@derive(std.Json)
+pub struct NamedRegion {
+    pub name: str
+    pub part: Region
+}
+
+/// Where a layout puts the windows of one app.
+@derive(std.Json)
+pub struct Place {
+    pub app: str
+    pub part: Region
+    /// Empty to stay on the display the window is on.
+    pub display: str
+}
+
+@derive(std.Json)
+pub struct Layout {
+    pub name: str
+    pub places: Vec<Place>
 }
 
 /// One color a custom theme changes, as 0xRRGGBB.
@@ -90,6 +112,8 @@ pub struct Config {
     pub grid: Grid
     pub resolutions: Vec<SizeGrid>
     pub displays: Vec<DisplayGrid>
+    pub regions: Vec<NamedRegion>
+    pub layouts: Vec<Layout>
     pub hotkeys: Vec<Hotkey>
 }
 
@@ -119,7 +143,7 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
     let doc = toml.parse_bytes(text) catch {
         toml.Error { line, col, msg, .. } => fail BadConfig { msg: "line $line, column $col: $msg" }
     }
-    known_keys(doc, "", ["hyper", "show-in", "theme", "themes", "layout", "regions", "grid", "hotkeys", "apps", "commands"])?
+    known_keys(doc, "", ["hyper", "show-in", "theme", "themes", "layout", "regions", "layouts", "grid", "hotkeys", "apps", "commands"])?
 
     let hyper: u32 = 0
     if doc.get("hyper") is .Some(v) {
@@ -199,10 +223,27 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
     }
 
     let regions: Map<str, Region> = Map.new()
+    let named: Vec<NamedRegion> = []
     if doc.get("regions") is .Some(list) {
         for e in entries(list, "regions")? {
             if is_command(e.key) || anchor_of(e.key).is_some() || focus_of(e.key).is_some() { fail BadConfig { msg: "regions.${e.key}: that name is a built-in command" } }
-            regions.insert(e.key.clone(), region_of(e.value, "regions.${e.key}")?)
+            let part = region_of(e.value, "regions.${e.key}")?
+            regions.insert(e.key.clone(), part)
+            named.push(NamedRegion { name: e.key.clone(), part: part })
+        }
+    }
+
+    let layouts: Vec<Layout> = []
+    if doc.get("layouts") is .Some(list) {
+        for e in entries(list, "layouts")? {
+            let at = "layouts.${e.key}"
+            if is_command(e.key) || anchor_of(e.key).is_some() || focus_of(e.key).is_some() { fail BadConfig { msg: "$at: that name is a built-in command" } }
+            if regions.contains(e.key) { fail BadConfig { msg: "$at: a region has that name" } }
+            let places: Vec<Place> = []
+            for app in entries(e.value, at)? {
+                places.push(place_of(app.key, app.value, regions, "$at.\"${app.key}\"")?)
+            }
+            layouts.push(Layout { name: e.key.clone(), places: places })
         }
     }
 
@@ -227,9 +268,11 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
                         command = "focus"
                     } else if is_command(action) {
                         command = action.clone()
+                    } else if is_layout(layouts, action) {
+                        command = "layout"
                     } else {
                         let .Some(found) = regions.lookup(action) else {
-                            fail BadConfig { msg: "$at: no region or command named \"$action\"" }
+                            fail BadConfig { msg: "$at: no region, layout or command named \"$action\"" }
                         }
                         part = found
                     }
@@ -247,7 +290,7 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
                     }
                     title = std.text.join(names, ", ")
                 }
-                _ => fail BadConfig { msg: "$at must name a region or command" }
+                _ => fail BadConfig { msg: "$at must name a region, layout or command" }
             }
             hotkeys.push(Hotkey {
                 keys: e.key.clone()
@@ -298,7 +341,39 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
             })
         }
     }
-    Config { hyper: hyper, show_in: show_in, theme_name: theme, theme: base, colors: colors, margin: margin, gap: gap, grid: grid, resolutions: resolutions, displays: displays, hotkeys: hotkeys }
+    Config { hyper: hyper, show_in: show_in, theme_name: theme, theme: base, colors: colors, margin: margin, gap: gap, grid: grid, resolutions: resolutions, displays: displays, regions: named, layouts: layouts, hotkeys: hotkeys }
+}
+
+priv fn is_layout(layouts: Vec<Layout>, name: str) -> bool {
+    for l in layouts {
+        if l.name == name { return true }
+    }
+    false
+}
+
+/// `"left"`, or `{ region = "left", display = "Studio Display" }`. The region
+/// can also be written out, as in `[regions]`.
+priv fn place_of(app: str, v: toml.Value, regions: Map<str, Region>, at: str) -> Place fails { BadConfig } {
+    let where = v.clone()
+    let display: str = ""
+    if v is .Table(_) {
+        known_keys(v, at, ["region", "display"])?
+        let .Some(raw) = v.get("region") else { fail BadConfig { msg: "$at must have a region" } }
+        where = raw
+        if v.get("display") is .Some(raw_name) {
+            if raw_name is .Str(name) { display = name.trim().clone() }
+            if display.is_empty() { fail BadConfig { msg: "$at.display must be the name of a display" } }
+        }
+    }
+    let part = match where {
+        .Str(name) => {
+            let .Some(found) = regions.lookup(name) else { fail BadConfig { msg: "$at: no region named \"$name\"" } }
+            found
+        }
+        .Table(_) => region_of(where, "$at.region")?
+        _ => fail BadConfig { msg: "$at must name a region" }
+    }
+    Place { app: app.clone(), part: part, display: display }
 }
 
 /// Where an anchor command sends a window, as `anchor` in lib.blood takes it.
@@ -408,7 +483,7 @@ priv fn is_theme(name: str) -> bool { name == "blood" || name == "blood-light" |
 
 /// Commands that are not regions. app/Config.swift has the same list.
 priv fn is_command(name: str) -> bool {
-    name == "next-display" || name == "previous-display" || name == "undo" || name == "restore" || name == "grid" || name == "hints" || name == "reload" || name == "cheat-sheet"
+    name == "next-display" || name == "previous-display" || name == "undo" || name == "restore" || name == "grid" || name == "hints" || name == "reload" || name == "copy-layout" || name == "cheat-sheet"
 }
 
 priv fn entries(v: toml.Value, at: str) -> Vec<toml.Entry> fails { BadConfig } {

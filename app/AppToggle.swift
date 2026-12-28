@@ -19,7 +19,9 @@ enum AppToggle {
     }
 
     static func missing(in config: Config) -> [String] {
-        config.hotkeys.filter { $0.command == .app && find($0.title) == nil }.map(\.title)
+        let names = config.hotkeys.filter { $0.command == .app }.map(\.title) + config.layouts.flatMap(\.places).map(\.app)
+        var seen: Set<String> = []
+        return names.filter { seen.insert($0).inserted && find($0) == nil }
     }
 
     /// False when there is no such app. `failed` runs later if it does not open.

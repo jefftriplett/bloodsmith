@@ -1,0 +1,6 @@
+
+# Layouts for `just selftest`, which uses its own window instead of the apps here.
+[layouts.test]
+"named region" = "right-two-thirds"
+"own region" = { region = { x = 0.25, y = 0, w = 0.75, h = 1 } }
+"missing display" = { region = "left", display = "No Such Display" }

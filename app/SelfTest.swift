@@ -37,6 +37,21 @@ func printPlan() -> Int32 {
         let targets = hotkey.steps.indices.compactMap { WindowMover.target(hotkey, step: $0, window: window, config: config) }
         print("\(hotkey.keys) = \(hotkey.title): \(targets.isEmpty ? "-" : targets.map { "\($0)" }.joined(separator: ", then "))")
     }
+    for layout in config.layouts {
+        print("layout \(layout.name):")
+        for place in layout.places {
+            let open = Layouts.processes(of: place.app).flatMap { Layouts.windows(pid: $0) }.count
+            print("  \(place.app) (\(open) open): \(Layouts.target(place, window: window, config: config).map { "\($0)" } ?? "-")")
+        }
+    }
+    return 0
+}
+
+/// `Bloodsmith --layout` prints where the windows are now, as a layout.
+func printLayout() -> Int32 {
+    guard AXIsProcessTrusted() else { print("no Accessibility access"); return 2 }
+    guard let config = currentConfig(), let text = Layouts.current(config) else { return 1 }
+    print(text, terminator: "")
     return 0
 }
 
@@ -131,6 +146,13 @@ func selfTest(pid: pid_t) -> Int32 {
         mover.perform(hotkey, on: window, config: config)
         check("\(hotkey.title) after a move by hand", want)
         _ = window.setFrame(before)
+    }
+    for place in config.layouts.flatMap(\.places) {
+        guard let before = window.frame, let want = Layouts.target(place, window: before, config: config) else { return 1 }
+        if Layouts.apply(place, pid: pid, with: mover, config: config) != 1 { failures += 1; print("FAIL layout did not count one window") }
+        check("layout, \(place.app)", want)
+        mover.undo(on: window)
+        check("undo layout", before)
     }
     // The loop above left `start` as the first frame this mover saw.
     let moves = config.hotkeys.filter { WindowMover.target($0, window: start, config: config) != nil }

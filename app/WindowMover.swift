@@ -29,6 +29,8 @@ struct AXWindow: Hashable {
         }
     }
 
+    /// Not a dialog.
+    var isStandard: Bool { attribute(kAXSubroleAttribute) as? String == kAXStandardWindowSubrole }
     var title: String { attribute(kAXTitleAttribute) as? String ?? "" }
     var isMinimized: Bool { attribute(kAXMinimizedAttribute) as? Bool ?? false }
 
@@ -101,7 +103,7 @@ final class WindowMover {
             return Core.carry(window, from: areas[here], to: areas[(here + 1) % areas.count])
         case .previousDisplay:
             return Core.carry(window, from: areas[here], to: areas[(here + areas.count - 1) % areas.count])
-        case .focus, .undo, .restore, .grid, .reload, .cheatSheet, .hints, .shell, .app:
+        case .focus, .layout, .copyLayout, .undo, .restore, .grid, .reload, .cheatSheet, .hints, .shell, .app:
             return nil
         }
     }
