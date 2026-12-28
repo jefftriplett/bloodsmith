@@ -1,0 +1,57 @@
+# Bloodsmith config. Your copy lives at ~/.config/bloodsmith/config.toml
+# and is reloaded when you save it.
+
+# What "hyper" means in [hotkeys]. Hammerspoon has ctrl+alt+cmd today, so
+# this adds shift to let both run. Drop shift once you have switched.
+hyper = "ctrl+alt+shift+cmd"
+
+[layout]
+margin = 0   # points kept free at the edges of each display
+gap = 0      # points between windows
+
+# Places a window can go, as fractions of the display. Add your own and use
+# their names in [hotkeys].
+[regions]
+left         = { x = 0,   y = 0,   w = 0.5, h = 1 }
+right        = { x = 0.5, y = 0,   w = 0.5, h = 1 }
+top          = { x = 0,   y = 0,   w = 1,   h = 0.5 }
+bottom       = { x = 0,   y = 0.5, w = 1,   h = 0.5 }
+top-left     = { x = 0,   y = 0,   w = 0.5, h = 0.5 }
+top-right    = { x = 0.5, y = 0,   w = 0.5, h = 0.5 }
+bottom-left  = { x = 0,   y = 0.5, w = 0.5, h = 0.5 }
+bottom-right = { x = 0.5, y = 0.5, w = 0.5, h = 0.5 }
+maximize     = { x = 0,   y = 0,   w = 1,   h = 1 }
+center       = { x = 0.2, y = 0.2, w = 0.6, h = 0.6 }
+
+# Grids for the picker, columns x rows, up to 10x4.
+[grid]
+default = "3x2"
+
+# By display name. "WQX DP" also matches "WQX DP (1)" and "WQX DP (2)",
+# unless the numbered name has its own line.
+[grid.displays]
+"WQX DP" = "6x4"
+"PM161Q B1" = "3x2"
+"XREAL One" = "3x2"
+"DELL S2722QC" = "6x4"
+"EDIIG0216" = "6x4"
+
+# Shortcut = region name, or one of these commands:
+#   next-display  previous-display  undo  grid  reload
+# Modifiers: hyper ctrl alt shift cmd
+[hotkeys]
+"hyper+left" = "left"
+"hyper+right" = "right"
+"hyper+up" = "top"
+"hyper+down" = "bottom"
+"hyper+u" = "top-left"
+"hyper+i" = "top-right"
+"hyper+j" = "bottom-left"
+"hyper+k" = "bottom-right"
+"hyper+m" = "maximize"
+"hyper+c" = "center"
+"hyper+]" = "next-display"
+"hyper+[" = "previous-display"
+"hyper+z" = "undo"
+"hyper+g" = "grid"
+"hyper+r" = "reload"

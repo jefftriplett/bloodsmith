@@ -1,0 +1,359 @@
+namespace bloodsmith_core
+
+/// The grid picker labels cells with four keyboard rows of ten keys.
+pub const MAX_COLS: u32 = 10
+pub const MAX_ROWS: u32 = 4
+
+pub const CTRL: u32 = 1
+pub const ALT: u32 = 2
+pub const SHIFT: u32 = 4
+pub const CMD: u32 = 8
+
+@derive(Copy, std.Json)
+pub struct Grid {
+    pub cols: u32
+    pub rows: u32
+}
+
+@derive(std.Json)
+pub struct DisplayGrid {
+    pub name: str
+    pub grid: Grid
+}
+
+@derive(Copy, std.Json)
+pub struct Region {
+    pub x: f64
+    pub y: f64
+    pub w: f64
+    pub h: f64
+}
+
+@derive(std.Json)
+pub struct Hotkey {
+    /// How the config spells it, for the menu and messages.
+    pub keys: str
+    pub mods: u32
+    /// macOS virtual key code.
+    pub code: u32
+    /// A built-in command, or `region`.
+    pub command: str
+    /// The region's name, or the command again.
+    pub title: str
+    pub part: Region
+}
+
+@derive(std.Json)
+pub struct Config {
+    pub margin: f64
+    pub gap: f64
+    pub grid: Grid
+    pub displays: Vec<DisplayGrid>
+    pub hotkeys: Vec<Hotkey>
+}
+
+@derive(std.Json)
+priv struct Answer {
+    pub error: str
+    pub config: Config
+}
+
+@derive(std.Json)
+priv struct Refusal {
+    pub error: str
+}
+
+/// What is wrong with a config, in words for its author.
+pub struct BadConfig { pub msg: str }
+
+pub fn config_json(text: [u8]) -> str {
+    let result = try parse_config(text)
+    match move result {
+        .Ok(config) => std.json.encode(Answer { error: "", config: config })
+        .Err(e) => std.json.encode(Refusal { error: e.msg })
+    }
+}
+
+pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
+    let doc = toml.parse_bytes(text) catch {
+        toml.Error { line, col, msg, .. } => fail BadConfig { msg: "line $line, column $col: $msg" }
+    }
+    known_keys(doc, "", ["hyper", "layout", "regions", "grid", "hotkeys"])?
+
+    let hyper: u32 = 0
+    if doc.get("hyper") is .Some(v) {
+        let .Str(spelled) = v else { fail BadConfig { msg: "hyper must be text, such as \"ctrl+alt+cmd\"" } }
+        for part in spelled.split("+") {
+            let bit = modifier(tidy(part), 0)
+            if bit == 0 { fail BadConfig { msg: "hyper: unknown modifier \"${part.trim()}\"" } }
+            hyper = hyper | bit
+        }
+    }
+
+    let margin: f64 = 0.0
+    let gap: f64 = 0.0
+    if doc.get("layout") is .Some(layout) {
+        known_keys(layout, "layout", ["margin", "gap"])?
+        margin = points(layout, "margin")?
+        gap = points(layout, "gap")?
+    }
+
+    let grid = Grid { cols: 3, rows: 2 }
+    let displays: Vec<DisplayGrid> = []
+    if doc.get("grid") is .Some(section) {
+        known_keys(section, "grid", ["default", "displays"])?
+        if section.get("default") is .Some(v) { grid = grid_of(v, "grid.default")? }
+        if section.get("displays") is .Some(list) {
+            for e in entries(list, "grid.displays")? {
+                let size = grid_of(e.value, "grid.displays.\"${e.key}\"")?
+                displays.push(DisplayGrid { name: e.key.clone(), grid: size })
+            }
+        }
+    }
+
+    let regions: Map<str, Region> = Map.new()
+    if doc.get("regions") is .Some(list) {
+        for e in entries(list, "regions")? {
+            if is_command(e.key) { fail BadConfig { msg: "regions.${e.key}: that name is a built-in command" } }
+            regions.insert(e.key.clone(), region_of(e.value, "regions.${e.key}")?)
+        }
+    }
+
+    let hotkeys: Vec<Hotkey> = []
+    if doc.get("hotkeys") is .Some(list) {
+        for e in entries(list, "hotkeys")? {
+            let .Str(action) = e.value else {
+                fail BadConfig { msg: "hotkeys.\"${e.key}\" must name a region or command" }
+            }
+            let (mods, code) = shortcut(e.key, hyper)?
+            for other in hotkeys {
+                if other.mods == mods && other.code == code {
+                    fail BadConfig { msg: "hotkeys: \"${e.key}\" and \"${other.keys}\" are the same shortcut" }
+                }
+            }
+            let part = Region { x: 0.0, y: 0.0, w: 1.0, h: 1.0 }
+            let command = action.clone()
+            if !is_command(action) {
+                let .Some(found) = regions.lookup(action) else {
+                    fail BadConfig { msg: "hotkeys.\"${e.key}\": no region or command named \"$action\"" }
+                }
+                part = found
+                command = "region"
+            }
+            hotkeys.push(Hotkey {
+                keys: e.key.clone()
+                mods: mods
+                code: code
+                command: command
+                title: action.clone()
+                part: part
+            })
+        }
+    }
+    Config { margin: margin, gap: gap, grid: grid, displays: displays, hotkeys: hotkeys }
+}
+
+/// Commands that are not regions. app/Config.swift has the same list.
+priv fn is_command(name: str) -> bool {
+    name == "next-display" || name == "previous-display" || name == "undo" || name == "grid" || name == "reload"
+}
+
+priv fn entries(v: toml.Value, at: str) -> Vec<toml.Entry> fails { BadConfig } {
+    match v {
+        .Table(list) => list.clone()
+        _ => fail BadConfig { msg: "$at must be a table" }
+    }
+}
+
+/// Refuse misspelled settings instead of ignoring them.
+priv fn known_keys(v: toml.Value, at: str, allowed: [str]) fails { BadConfig } {
+    for e in entries(v, at)? {
+        let found = false
+        for name in allowed {
+            if name == e.key { found = true }
+        }
+        if !found {
+            let place = if at.is_empty() { e.key.clone() } else { "$at.${e.key}" }
+            fail BadConfig { msg: "unknown setting \"$place\"" }
+        }
+    }
+}
+
+priv fn number(v: toml.Value) -> Option<f64> {
+    match v {
+        .Int(i) => .Some(i.to_f64())
+        .Float(f) => .Some(f)
+        _ => .None
+    }
+}
+
+priv fn points(layout: toml.Value, name: str) -> f64 fails { BadConfig } {
+    let .Some(v) = layout.get(name) else { return 0.0 }
+    if number(v) is .Some(n) {
+        if n >= 0.0 && n <= 500.0 { return n }
+    }
+    fail BadConfig { msg: "layout.$name must be a number from 0 to 500" }
+}
+
+priv fn region_of(v: toml.Value, at: str) -> Region fails { BadConfig } {
+    known_keys(v, at, ["x", "y", "w", "h"])?
+    let r = Region {
+        x: fraction(v, at, "x")?
+        y: fraction(v, at, "y")?
+        w: fraction(v, at, "w")?
+        h: fraction(v, at, "h")?
+    }
+    if !(r.w > 0.0 && r.h > 0.0) { fail BadConfig { msg: "$at: w and h must be more than 0" } }
+    // Allow a little rounding, such as x = 0.667 with w = 0.334.
+    if r.x + r.w > 1.005 || r.y + r.h > 1.005 { fail BadConfig { msg: "$at runs off the display" } }
+    r
+}
+
+priv fn fraction(v: toml.Value, at: str, name: str) -> f64 fails { BadConfig } {
+    if v.get(name) is .Some(raw) {
+        if number(raw) is .Some(n) {
+            if n >= 0.0 && n <= 1.0 { return n }
+        }
+    }
+    fail BadConfig { msg: "$at.$name must be a number from 0 to 1" }
+}
+
+priv fn grid_of(v: toml.Value, at: str) -> Grid fails { BadConfig } {
+    if v is .Str(spelled) {
+        let parts = spelled.split("x")
+        if parts.len() == 2 {
+            let cols = std.num.parse_u32(parts[0].trim()) ?? 0
+            let rows = std.num.parse_u32(parts[1].trim()) ?? 0
+            if cols >= 1 && cols <= MAX_COLS && rows >= 1 && rows <= MAX_ROWS {
+                return Grid { cols: cols, rows: rows }
+            }
+        }
+    }
+    fail BadConfig { msg: "$at must be a grid from \"1x1\" to \"${MAX_COLS}x${MAX_ROWS}\"" }
+}
+
+priv fn tidy(part: str) -> str {
+    let out: str = ""
+    for c in part.trim().chars() {
+        let shift: u32 = if c >= 'A' && c <= 'Z' { 32 } else { 0 }
+        std.text.push_char(mut out, std.text.Char(c + shift))
+    }
+    out
+}
+
+priv fn modifier(name: str, hyper: u32) -> u32 {
+    match name {
+        "hyper" => hyper
+        "ctrl" | "control" => CTRL
+        "alt" | "opt" | "option" => ALT
+        "shift" => SHIFT
+        "cmd" | "command" => CMD
+        _ => 0
+    }
+}
+
+/// Split "hyper+left" into modifier bits and a key code.
+pub fn shortcut(keys: str, hyper: u32) -> (u32, u32) fails { BadConfig } {
+    let parts = keys.split("+")
+    let mods: u32 = 0
+    let last = parts.len() - 1
+    for i in 0..last {
+        let name = tidy(parts[i])
+        let bit = modifier(name, hyper)
+        if bit == 0 {
+            let why = if name == "hyper" { "hyper is not set" } else { "unknown modifier \"$name\"" }
+            fail BadConfig { msg: "hotkeys.\"$keys\": $why" }
+        }
+        mods = mods | bit
+    }
+    let key = tidy(parts[last])
+    let .Some(code) = key_code(key) else { fail BadConfig { msg: "hotkeys.\"$keys\": unknown key \"$key\"" } }
+    // A plain letter would stop that key from typing in every app.
+    if (mods & (CTRL | ALT | CMD)) == 0 && !is_function_key(key) {
+        fail BadConfig { msg: "hotkeys.\"$keys\" needs ctrl, alt, cmd or hyper" }
+    }
+    (mods, code)
+}
+
+priv fn is_function_key(key: str) -> bool { key.len() > 1 && key.starts_with("f") && key != "forwarddelete" }
+
+/// macOS virtual key codes (Carbon's kVK_ constants, US layout positions).
+priv fn key_code(key: str) -> Option<u32> {
+    let code: u32 = match key {
+        "a" => 0
+        "s" => 1
+        "d" => 2
+        "f" => 3
+        "h" => 4
+        "g" => 5
+        "z" => 6
+        "x" => 7
+        "c" => 8
+        "v" => 9
+        "b" => 11
+        "q" => 12
+        "w" => 13
+        "e" => 14
+        "r" => 15
+        "y" => 16
+        "t" => 17
+        "1" => 18
+        "2" => 19
+        "3" => 20
+        "4" => 21
+        "6" => 22
+        "5" => 23
+        "=" => 24
+        "9" => 25
+        "7" => 26
+        "-" => 27
+        "8" => 28
+        "0" => 29
+        "]" => 30
+        "o" => 31
+        "u" => 32
+        "[" => 33
+        "i" => 34
+        "p" => 35
+        "return" | "enter" => 36
+        "l" => 37
+        "j" => 38
+        "'" => 39
+        "k" => 40
+        ";" => 41
+        "\\" => 42
+        "," => 43
+        "/" => 44
+        "n" => 45
+        "m" => 46
+        "." => 47
+        "tab" => 48
+        "space" => 49
+        "`" => 50
+        "delete" => 51
+        "escape" => 53
+        "f5" => 96
+        "f6" => 97
+        "f7" => 98
+        "f3" => 99
+        "f8" => 100
+        "f9" => 101
+        "f11" => 103
+        "f10" => 109
+        "f12" => 111
+        "home" => 115
+        "pageup" => 116
+        "forwarddelete" => 117
+        "f4" => 118
+        "end" => 119
+        "f2" => 120
+        "pagedown" => 121
+        "f1" => 122
+        "left" => 123
+        "right" => 124
+        "down" => 125
+        "up" => 126
+        _ => return .None
+    }
+    .Some(code)
+}

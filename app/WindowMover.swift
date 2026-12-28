@@ -33,14 +33,14 @@ struct AXWindow: Hashable {
         return moved && sized
     }
 
-    private func read<T>(_ name: String, _ type: AXValueType, _ out: inout T) -> Bool {
+    private func read<T: BitwiseCopyable>(_ name: String, _ type: AXValueType, _ out: inout T) -> Bool {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success,
               let value, CFGetTypeID(value) == AXValueGetTypeID() else { return false }
         return AXValueGetValue(value as! AXValue, type, &out)
     }
 
-    private func write<T>(_ name: String, _ type: AXValueType, _ new: T) -> Bool {
+    private func write<T: BitwiseCopyable>(_ name: String, _ type: AXValueType, _ new: T) -> Bool {
         var new = new
         guard let value = AXValueCreate(type, &new) else { return false }
         return AXUIElementSetAttributeValue(element, name as CFString, value) == .success
@@ -48,14 +48,36 @@ struct AXWindow: Hashable {
 }
 
 /// Moves windows and remembers where each one was. Every move is recorded,
-/// so undo also works after maximize and display moves.
+/// so undo also works after maximize, grid and display moves.
 final class WindowMover {
     private var previous: [AXWindow: CGRect] = [:]
 
+    /// Where a hotkey would put a window, or nil when it does not move windows.
+    static func target(_ hotkey: Config.Hotkey, window: CGRect, config: Config) -> CGRect? {
+        let areas = Display.all().map(\.area)
+        guard !areas.isEmpty else { return nil }
+        let here = Core.display(for: window, in: areas)
+        switch hotkey.command {
+        case .region:
+            return Core.place(hotkey.part.rect, on: areas[here], margin: config.margin, gap: config.gap)
+        case .nextDisplay:
+            return Core.carry(window, from: areas[here], to: areas[(here + 1) % areas.count])
+        case .previousDisplay:
+            return Core.carry(window, from: areas[here], to: areas[(here + areas.count - 1) % areas.count])
+        case .undo, .grid, .reload:
+            return nil
+        }
+    }
+
     @discardableResult
-    func perform(_ action: Action, on window: AXWindow) -> Bool {
-        guard let now = window.frame,
-              let target = Core.plan(action, window: now, displays: Displays.usable()) else { return false }
+    func perform(_ hotkey: Config.Hotkey, on window: AXWindow, config: Config) -> Bool {
+        guard let now = window.frame, let target = Self.target(hotkey, window: now, config: config) else { return false }
+        return move(window, to: target)
+    }
+
+    @discardableResult
+    func move(_ window: AXWindow, to target: CGRect) -> Bool {
+        guard let now = window.frame else { return false }
         previous[window] = now
         return window.setFrame(target)
     }
@@ -63,9 +85,8 @@ final class WindowMover {
     /// Undo twice to get back to where you started.
     @discardableResult
     func undo(on window: AXWindow) -> Bool {
-        guard let now = window.frame, let back = previous[window] else { return false }
-        previous[window] = now
-        return window.setFrame(back)
+        guard let back = previous[window] else { return false }
+        return move(window, to: back)
     }
 
     func forget(pid: pid_t) {

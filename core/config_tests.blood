@@ -1,0 +1,70 @@
+namespace bloodsmith_core
+
+priv fn problem(text: str) -> str {
+    match try parse_config(std.bytes.of_str(text)) {
+        .Ok(_) => "no error"
+        .Err(e) => e.msg.clone()
+    }
+}
+
+test "a whole config" {
+    let c = parse_config(std.bytes.of_str("""
+hyper = "ctrl+alt+cmd"
+[layout]
+margin = 4
+gap = 8.5
+[regions]
+left = { x = 0, y = 0, w = 0.5, h = 1 }
+[grid]
+default = "6x4"
+[grid.displays]
+"WQX DP (1)" = "10x4"
+[hotkeys]
+"hyper+left" = "left"
+"Ctrl + Alt + Right" = "next-display"
+"f5" = "grid"
+"""))?
+    assert c.margin == 4.0
+    assert c.gap == 8.5
+    assert c.grid.cols == 6 && c.grid.rows == 4
+    assert c.displays[0].name == "WQX DP (1)"
+    assert c.displays[0].grid.cols == 10
+    assert c.hotkeys.len() == 3
+    assert c.hotkeys[0].mods == (CTRL | ALT | CMD)
+    assert c.hotkeys[0].code == 123
+    assert c.hotkeys[0].command == "region"
+    assert c.hotkeys[0].part.w == 0.5
+    assert c.hotkeys[1].mods == (CTRL | ALT)
+    assert c.hotkeys[1].command == "next-display"
+    assert c.hotkeys[2].mods == 0
+}
+
+test "an empty config is fine" {
+    let c = parse_config([])?
+    assert c.hotkeys.len() == 0
+    assert c.grid.cols == 3 && c.grid.rows == 2
+}
+
+test "mistakes are named" {
+    assert problem("[layout]\ngpa = 4") == "unknown setting \"layout.gpa\""
+    assert problem("[layout]\ngap = -4") == "layout.gap must be a number from 0 to 500"
+    assert problem("[layout]\ngap = nan") == "layout.gap must be a number from 0 to 500"
+    assert problem("[grid]\ndefault = \"11x4\"") == "grid.default must be a grid from \"1x1\" to \"10x4\""
+    assert problem("[regions]\na = { x = 0.6, y = 0, w = 0.6, h = 1 }") == "regions.a runs off the display"
+    assert problem("[regions]\na = { x = 0, y = 0, w = 0.6 }") == "regions.a.h must be a number from 0 to 1"
+    assert problem("[regions]\nundo = { x = 0, y = 0, w = 1, h = 1 }") == "regions.undo: that name is a built-in command"
+    assert problem("[hotkeys]\n\"cmd+m\" = \"max\"") == "hotkeys.\"cmd+m\": no region or command named \"max\""
+    assert problem("[hotkeys]\n\"hyper+m\" = \"undo\"") == "hotkeys.\"hyper+m\": hyper is not set"
+    assert problem("[hotkeys]\n\"cmd+nope\" = \"undo\"") == "hotkeys.\"cmd+nope\": unknown key \"nope\""
+    assert problem("[hotkeys]\n\"m\" = \"undo\"") == "hotkeys.\"m\" needs ctrl, alt, cmd or hyper"
+    assert problem("[hotkeys]\n\"cmd+alt+m\" = \"undo\"\n\"alt+cmd+M\" = \"grid\"") == "hotkeys: \"alt+cmd+M\" and \"cmd+alt+m\" are the same shortcut"
+}
+
+test "a syntax error gives its line" {
+    assert problem("[layout]\ngap = = 4").starts_with("line 2, column ")
+}
+
+test "the JSON carries either a config or an error" {
+    assert config_json(std.bytes.of_str("oops = 1")) == "{\"error\":\"unknown setting \\\"oops\\\"\"}"
+    assert config_json([]).starts_with("{\"error\":\"\",\"config\":{")
+}

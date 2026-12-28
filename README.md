@@ -1,0 +1,54 @@
+# Bloodsmith
+
+A macOS menu bar window manager, meant to replace the window parts of a
+Hammerspoon setup. The config and the frame maths are written in
+[Blood](https://blood-lang.org). A small Swift app handles hotkeys, windows
+and the grid picker.
+
+## Requirements
+
+- macOS 15 or later on Apple Silicon, with Xcode
+- [just](https://github.com/casey/just)
+- Blood 0.0.25 in `~/.blood`. Blood is pre-alpha, so other versions may not build this.
+
+## Use
+
+```shell
+just run            # build and start
+just test           # check, lint and test the Blood core
+just check-config ~/.config/bloodsmith/config.toml
+just plan           # print where each hotkey would put a window; moves nothing
+```
+
+The first shortcut asks for Accessibility access. Builds are ad hoc signed, so
+macOS may ask again after a rebuild. To avoid that, set `BLOODSMITH_IDENTITY`
+to the name of a code signing certificate.
+
+## Config
+
+Choose **Edit Config…** in the menu. That creates
+`~/.config/bloodsmith/config.toml` from [config.default.toml](config.default.toml),
+which documents every setting. Saving it reloads it. If it has a mistake, the
+menu says what is wrong and the last good config stays in use.
+
+| Section | Sets |
+| ------- | ---- |
+| `hyper` | What `hyper` means in shortcuts |
+| `[layout]` | Margin at display edges, gap between windows |
+| `[regions]` | Named places, as fractions of a display |
+| `[grid]` | Picker grid size, by default and per display |
+| `[hotkeys]` | Shortcut to region name or command |
+
+## Grid picker
+
+`hyper+g` shows the grid on every display. Press the keys of two cells, or drag
+over them, and the window fills everything between. Press one key twice for a
+single cell. Tab moves to the next display and Escape closes.
+
+## Layout
+
+| Path | Contents |
+| ---- | -------- |
+| `core/lib.blood` | Regions, grids, display moves, and the C functions Swift calls |
+| `core/config.blood` | Reads and checks the TOML config |
+| `app/` | The Swift app |

@@ -19,6 +19,12 @@ final class HotKeys {
         }, 1, &spec, Unmanaged.passUnretained(self).toOpaque(), &eventHandler)
     }
 
+    func unregisterAll() {
+        refs.forEach { UnregisterEventHotKey($0) }
+        refs = []
+        handlers = [:]
+    }
+
     func register(_ keyCode: Int, modifiers: Int, handler: @escaping () -> Void) -> Bool {
         let id = UInt32(handlers.count + 1)
         var ref: EventHotKeyRef?

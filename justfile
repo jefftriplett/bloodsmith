@@ -19,12 +19,17 @@ core:
 
 # Build and sign the app
 build: core
-    mkdir -p {{ bundle }}/Contents/MacOS
+    mkdir -p {{ bundle }}/Contents/MacOS {{ bundle }}/Contents/Resources
+    cp config.default.toml {{ bundle }}/Contents/Resources/
     cp app/Info.plist {{ bundle }}/Contents/Info.plist
     swiftc -O -swift-version 5 -target arm64-apple-macos15.0 -import-objc-header build/bloodsmith_core.h app/*.swift build/libbloodsmith_core.a -framework AppKit -framework ApplicationServices -framework Carbon -o {{ bundle }}/Contents/MacOS/Bloodsmith
     codesign --force --sign "{{ identity }}" {{ bundle }}
 
-# Print where each action would put a window, without moving anything
+# Check a config file
+check-config file="config.default.toml": build
+    {{ bundle }}/Contents/MacOS/Bloodsmith --check {{ quote(file) }}
+
+# Print where each hotkey would put a window, without moving anything
 plan: build
     {{ bundle }}/Contents/MacOS/Bloodsmith --plan
 

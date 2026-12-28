@@ -1,6 +1,7 @@
 namespace bloodsmith_core
 
 /// A rectangle in global screen points. The origin is top-left and y grows down.
+/// Regions use the same type, with every value a fraction of the display.
 @repr(C) @derive(Copy)
 pub struct Rect {
     pub x: f64
@@ -9,44 +10,11 @@ pub struct Rect {
     pub h: f64
 }
 
-/// Window actions. The numbers in `action_of` are shared with app/Action.swift.
-@derive(Copy, Eq)
-pub enum Action {
-    Left
-    Right
-    Top
-    Bottom
-    TopLeft
-    TopRight
-    BottomLeft
-    BottomRight
-    Maximize
-    Center
-    NextDisplay
-    PreviousDisplay
-}
-
-pub fn action_of(code: u32) -> Option<Action> {
-    match code {
-        1 => .Some(.Left)
-        2 => .Some(.Right)
-        3 => .Some(.Top)
-        4 => .Some(.Bottom)
-        5 => .Some(.TopLeft)
-        6 => .Some(.TopRight)
-        7 => .Some(.BottomLeft)
-        8 => .Some(.BottomRight)
-        9 => .Some(.Maximize)
-        10 => .Some(.Center)
-        11 => .Some(.NextDisplay)
-        12 => .Some(.PreviousDisplay)
-        _ => .None
-    }
-}
-
 priv fn smaller(a: f64, b: f64) -> f64 { if a < b { a } else { b } }
 
 priv fn larger(a: f64, b: f64) -> f64 { if a > b { a } else { b } }
+
+priv fn clamp(value: f64, low: f64, high: f64) -> f64 { larger(low, smaller(value, high)) }
 
 /// The area two rectangles share, or 0 when they do not touch.
 pub fn overlap(a: Rect, b: Rect) -> f64 {
@@ -69,60 +37,103 @@ pub fn display_for(window: Rect, displays: [Rect]) -> u64 {
     best
 }
 
-/// Part of a display, with every argument a fraction of its size.
-pub fn portion(d: Rect, x: f64, y: f64, w: f64, h: f64) -> Rect {
-    Rect { x: d.x + d.w * x, y: d.y + d.h * y, w: d.w * w, h: d.h * h }
+/// Fit a region into a display. `margin` is kept free at the display's edges
+/// and `gap` between windows, so each side facing another window gives up half.
+pub fn place(part: Rect, display: Rect, margin: f64, gap: f64) -> Option<Rect> {
+    let area = Rect {
+        x: display.x + margin
+        y: display.y + margin
+        w: display.w - margin * 2.0
+        h: display.h - margin * 2.0
+    }
+    // Fractions such as 1/3 + 2/3 can miss 1 by a rounding error.
+    let near: f64 = 0.000001
+    let half = gap / 2.0
+    let left = if part.x > near { half } else { 0.0 }
+    let top = if part.y > near { half } else { 0.0 }
+    let right = if part.x + part.w < 1.0 - near { half } else { 0.0 }
+    let bottom = if part.y + part.h < 1.0 - near { half } else { 0.0 }
+    let out = Rect {
+        x: area.x + area.w * part.x + left
+        y: area.y + area.h * part.y + top
+        w: area.w * part.w - left - right
+        h: area.h * part.h - top - bottom
+    }
+    if out.w >= 1.0 && out.h >= 1.0 { .Some(out) } else { .None }
 }
-
-priv fn clamp(value: f64, low: f64, high: f64) -> f64 { larger(low, smaller(value, high)) }
 
 /// Move a window between displays, keeping its relative size and position,
 /// and keeping all of it on the target display.
-pub fn carry(window: Rect, from: Rect, to: Rect) -> Rect {
+pub fn carry(window: Rect, from: Rect, to: Rect) -> Option<Rect> {
+    if !(from.w > 0.0 && from.h > 0.0) { return .None }
     let w = smaller(window.w / from.w * to.w, to.w)
     let h = smaller(window.h / from.h * to.h, to.h)
     let x = to.x + (window.x - from.x) / from.w * to.w
     let y = to.y + (window.y - from.y) / from.h * to.h
-    Rect {
+    .Some(Rect {
         x: clamp(x, to.x, to.x + to.w - w)
         y: clamp(y, to.y, to.y + to.h - h)
         w: w
         h: h
-    }
+    })
 }
 
-/// Where a window should go. `.None` when there is no usable display.
-pub fn plan(action: Action, window: Rect, displays: [Rect]) -> Option<Rect> {
-    let count = displays.len()
-    if count == 0 { return .None }
-    for d in displays {
-        if !(d.w > 0.0 && d.h > 0.0) { return .None }
-    }
-    let here = display_for(window, displays)
-    let d = displays[here]
-    let target = match action {
-        .Left => portion(d, 0.0, 0.0, 0.5, 1.0)
-        .Right => portion(d, 0.5, 0.0, 0.5, 1.0)
-        .Top => portion(d, 0.0, 0.0, 1.0, 0.5)
-        .Bottom => portion(d, 0.0, 0.5, 1.0, 0.5)
-        .TopLeft => portion(d, 0.0, 0.0, 0.5, 0.5)
-        .TopRight => portion(d, 0.5, 0.0, 0.5, 0.5)
-        .BottomLeft => portion(d, 0.0, 0.5, 0.5, 0.5)
-        .BottomRight => portion(d, 0.5, 0.5, 0.5, 0.5)
-        .Maximize => d
-        .Center => portion(d, 0.2, 0.2, 0.6, 0.6)
-        .NextDisplay => carry(window, d, displays[(here + 1) % count])
-        .PreviousDisplay => carry(window, d, displays[(here + count - 1) % count])
-    }
-    .Some(target)
+/// The region covering two grid cells and everything between them. Cells
+/// count from 0, left to right and then down. The order of the two is free.
+pub fn cells(cols: u32, rows: u32, a: u32, b: u32) -> Option<Rect> {
+    if cols == 0 || rows == 0 || cols > MAX_COLS || rows > MAX_ROWS { return .None }
+    if a >= cols * rows || b >= cols * rows { return .None }
+    let ax = a % cols
+    let ay = a / cols
+    let bx = b % cols
+    let by = b / cols
+    let x0 = if ax < bx { ax } else { bx }
+    let x1 = if ax < bx { bx } else { ax }
+    let y0 = if ay < by { ay } else { by }
+    let y1 = if ay < by { by } else { ay }
+    .Some(Rect {
+        x: x0.to_f64() / cols.to_f64()
+        y: y0.to_f64() / rows.to_f64()
+        w: (x1 - x0 + 1).to_f64() / cols.to_f64()
+        h: (y1 - y0 + 1).to_f64() / rows.to_f64()
+    })
 }
 
-/// C entry point. Returns 1 and fills `out`, or returns 0 and leaves it alone.
-/// A trap in the static library also returns 0.
-@export("bloodsmith_plan")
-pub fn plan_c(action: u32, window: Rect, displays: [Rect], mut out: Rect) -> i32 {
-    let .Some(known) = action_of(action) else { return 0 }
-    let .Some(target) = plan(known, window, displays) else { return 0 }
+// C entry points. Each returns 1 and fills `out`, or returns 0 and leaves it
+// alone. A trap in the static library also returns 0.
+
+@export("bloodsmith_place")
+pub fn place_c(part: Rect, display: Rect, margin: f64, gap: f64, mut out: Rect) -> i32 {
+    let .Some(target) = place(part, display, margin, gap) else { return 0 }
     out = target
     1
+}
+
+@export("bloodsmith_carry")
+pub fn carry_c(window: Rect, from: Rect, to: Rect, mut out: Rect) -> i32 {
+    let .Some(target) = carry(window, from, to) else { return 0 }
+    out = target
+    1
+}
+
+@export("bloodsmith_cells")
+pub fn cells_c(cols: u32, rows: u32, a: u32, b: u32, mut out: Rect) -> i32 {
+    let .Some(part) = cells(cols, rows, a, b) else { return 0 }
+    out = part
+    1
+}
+
+/// Index of the display holding most of the window.
+@export("bloodsmith_display")
+pub fn display_c(window: Rect, displays: [Rect]) -> u64 { display_for(window, displays) }
+
+/// Read a TOML config and write JSON: `{"error":"..."}` or `{"error":"","config":{..}}`.
+/// Returns the JSON length. Nothing is written when `out` is shorter than that.
+@export("bloodsmith_config")
+pub fn config_c(text: [u8], mut out: [u8]) -> u64 {
+    let json = config_json(text)
+    if json.len() <= out.len() {
+        for i in 0..json.len() { out[i] = json.byte(i) }
+    }
+    json.len()
 }

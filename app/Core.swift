@@ -1,37 +1,61 @@
-import AppKit
+import Foundation
 
 /// Swift side of the Blood core. Rectangles use top-left global coordinates,
-/// which is what the Accessibility API uses.
+/// which is what the Accessibility API uses. Regions are fractions of a display.
 enum Core {
-    static func plan(_ action: Action, window: CGRect, displays: [CGRect]) -> CGRect? {
+    static func place(_ region: CGRect, on display: CGRect, margin: Double, gap: Double) -> CGRect? {
+        var region = bloodsmith_core_Rect(region), display = bloodsmith_core_Rect(display)
+        return result { bloodsmith_place(&region, &display, margin, gap, &$0) }
+    }
+
+    static func carry(_ window: CGRect, from: CGRect, to: CGRect) -> CGRect? {
+        var window = bloodsmith_core_Rect(window), from = bloodsmith_core_Rect(from), to = bloodsmith_core_Rect(to)
+        return result { bloodsmith_carry(&window, &from, &to, &$0) }
+    }
+
+    /// The region covering two grid cells and everything between them.
+    static func cells(_ grid: Grid, _ a: Int, _ b: Int) -> CGRect? {
+        result { bloodsmith_cells(UInt32(grid.cols), UInt32(grid.rows), UInt32(a), UInt32(b), &$0) }
+    }
+
+    /// Index of the display holding most of the window.
+    static func display(for window: CGRect, in displays: [CGRect]) -> Int {
         var window = bloodsmith_core_Rect(window)
         let displays = displays.map { bloodsmith_core_Rect($0) }
+        return Int(bloodsmith_display(&window, displays, displays.count))
+    }
+
+    /// Parse a TOML config. The answer is JSON, described in core/lib.blood.
+    static func config(toml: Data) -> Data? {
+        let text = [UInt8](toml)
+        var out = [UInt8](repeating: 0, count: 64 * 1024)
+        var length = Int(bloodsmith_config(text, text.count, &out, out.count))
+        if length > out.count {
+            out = [UInt8](repeating: 0, count: length)
+            length = Int(bloodsmith_config(text, text.count, &out, out.count))
+        }
+        logTrap()
+        return length > 0 && length <= out.count ? Data(out[..<length]) : nil
+    }
+
+    private static func result(_ call: (inout bloodsmith_core_Rect) -> Int32) -> CGRect? {
         var out = bloodsmith_core_Rect()
-        guard bloodsmith_plan(action.rawValue, &window, displays, displays.count, &out) == 1 else {
-            if blood_last_trap_code() != 0, let message = blood_last_trap_msg() {
-                NSLog("Bloodsmith: core trapped: %@", String(cString: message))
-            }
+        guard call(&out) == 1 else {
+            logTrap()
             return nil
         }
         return CGRect(x: out.x, y: out.y, width: out.w, height: out.h)
+    }
+
+    private static func logTrap() {
+        if blood_last_trap_code() != 0, let message = blood_last_trap_msg() {
+            NSLog("Bloodsmith: core trapped: %@", String(cString: message))
+        }
     }
 }
 
 extension bloodsmith_core_Rect {
     init(_ r: CGRect) {
         self.init(x: r.origin.x, y: r.origin.y, w: r.width, h: r.height)
-    }
-}
-
-enum Displays {
-    /// Usable area of each display (without the menu bar and Dock).
-    /// AppKit's origin is the bottom-left of the first screen, so flip y.
-    static func usable() -> [CGRect] {
-        let screens = NSScreen.screens
-        guard let primary = screens.first else { return [] }
-        return screens.map { screen in
-            let f = screen.visibleFrame
-            return CGRect(x: f.minX, y: primary.frame.maxY - f.maxY, width: f.width, height: f.height)
-        }
     }
 }
