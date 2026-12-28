@@ -74,6 +74,8 @@ pub struct Config {
     pub hyper: u32
     /// Where the app's icon is: `menu-bar`, `dock`, `both` or `none`.
     pub show_in: str
+    /// What the config calls the theme, which may be one of its own.
+    pub theme_name: str
     /// A built-in theme, and the colors that differ from it.
     pub theme: str
     pub colors: Vec<Color>
@@ -264,7 +266,7 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
             })
         }
     }
-    Config { hyper: hyper, show_in: show_in, theme: base, colors: colors, margin: margin, gap: gap, grid: grid, resolutions: resolutions, displays: displays, hotkeys: hotkeys }
+    Config { hyper: hyper, show_in: show_in, theme_name: theme, theme: base, colors: colors, margin: margin, gap: gap, grid: grid, resolutions: resolutions, displays: displays, hotkeys: hotkeys }
 }
 
 /// Where an anchor command sends a window, as `anchor` in lib.blood takes it.

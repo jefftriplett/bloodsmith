@@ -43,11 +43,30 @@ enum Core {
     /// Parse a TOML config. The answer is JSON, described in core/lib.blood.
     static func config(toml: Data) -> Data? {
         let text = [UInt8](toml)
+        return json { bloodsmith_config(text, text.count, &$0, $0.count) }
+    }
+
+    /// Change one setting, such as `layout.gap`, and return the new file.
+    static func edit(toml: Data, path: String, value: String) throws -> Data {
+        struct Answer: Decodable {
+            var error: String
+            var text: String
+        }
+        let text = [UInt8](toml), path = [UInt8](path.utf8), value = [UInt8](value.utf8)
+        guard let json = json({ bloodsmith_edit(text, text.count, path, path.count, value, value.count, &$0, $0.count) }),
+              let answer = try? JSONDecoder().decode(Answer.self, from: json)
+        else { throw ConfigError(description: "the config editor failed") }
+        guard answer.error.isEmpty else { throw ConfigError(description: answer.error) }
+        return Data(answer.text.utf8)
+    }
+
+    /// Calls again with more room when the answer did not fit.
+    private static func json(_ call: (inout [UInt8]) -> UInt64) -> Data? {
         var out = [UInt8](repeating: 0, count: 64 * 1024)
-        var length = Int(bloodsmith_config(text, text.count, &out, out.count))
+        var length = Int(call(&out))
         if length > out.count {
             out = [UInt8](repeating: 0, count: length)
-            length = Int(bloodsmith_config(text, text.count, &out, out.count))
+            length = Int(call(&out))
         }
         logTrap()
         return length > 0 && length <= out.count ? Data(out[..<length]) : nil

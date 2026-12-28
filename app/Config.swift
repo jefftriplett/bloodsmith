@@ -7,8 +7,10 @@ struct Grid: Codable, Equatable {
 }
 
 /// Points kept free at each edge of a display.
-struct Margin: Codable {
+struct Margin: Codable, Equatable {
     var top, right, bottom, left: Double
+
+    var isEven: Bool { top == right && right == bottom && bottom == left }
 }
 
 /// What a shortcut does. The names match `is_command` in core/config.blood.
@@ -126,6 +128,8 @@ struct Config: Codable {
     /// The same bits as a hotkey's `mods`, or 0 when it is not set.
     var hyper: Int
     var show_in: IconPlace
+    /// What the config calls the theme, which may be one of its own.
+    var theme_name: String
     /// A built-in theme, and the colors a custom theme changes. See `Theme.of`.
     var theme: String
     var colors: [Color]
@@ -199,6 +203,9 @@ final class ConfigWatcher {
         }
         timer?.tolerance = 1
     }
+
+    /// Take the file as it is now, after changing it here.
+    func skip() { last = Self.stamp() }
 
     private static func stamp() -> [Int] {
         var s = stat()

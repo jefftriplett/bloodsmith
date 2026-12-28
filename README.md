@@ -49,10 +49,10 @@ older build, then turn Bloodsmith on in System Settings. The menu bar
 icon is a warning triangle while access is off, the config has a mistake, or a
 shortcut could not be registered. **Check Setup…** in the menu lists every check,
 including whether Hammerspoon or a second copy of Bloodsmith is running.
-Opening Bloodsmith while it is running shows the same list, which helps when a
-menu bar manager hides the icon or `show-in` is `"none"`. With a Dock icon,
-clicking it does the same, right-clicking it shows the menu, and a problem adds
-a `!` badge.
+Opening Bloodsmith while it is running shows its window, on this list if there is
+a problem and on [Settings](#settings) otherwise. That helps when a menu bar
+manager hides the icon or `show-in` is `"none"`. With a Dock icon, clicking it
+does the same, right-clicking it shows the menu, and a problem adds a `!` badge.
 `just doctor ~/Applications/Bloodsmith.app` checks an installed copy.
 
 ![The setup window with Accessibility access off and a button to fix it](https://github.com/user-attachments/assets/002d8161-3440-4a2f-8278-b5d48d9751e4)
@@ -62,8 +62,18 @@ self-signed certificate to the login keychain, and builds use it from then on.
 Without one, builds are ad hoc signed and macOS drops Accessibility access after
 a rebuild. Set `BLOODSMITH_IDENTITY` to use another certificate.
 
-Choose **Start at Login** in the menu of the installed copy to start it when you
-log in.
+## Settings
+
+Choose **Settings…** in the menu to start Bloodsmith when you log in, and to set
+where its icon is, the theme, margins, gap and default grid. Changes apply right
+away.
+
+![The Settings tab, with Start at login, icon, theme, margin, gap and grid](https://github.com/user-attachments/assets/1172a133-a33e-41a2-ac2a-8cc4683cf44f)
+
+These are saved in the config file below, one line at a time, so your comments and
+everything else in it stay as they are. You can use both: the window follows edits
+made in the file. Shortcuts, regions, apps, commands and your own themes are only
+in the file.
 
 ## Config
 

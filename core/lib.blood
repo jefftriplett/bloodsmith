@@ -195,3 +195,32 @@ pub fn config_c(text: [u8], mut out: [u8]) -> u64 {
     }
     json.len()
 }
+
+@derive(std.Json)
+priv struct Edited {
+    pub error: str
+    pub text: str
+}
+
+/// Change one setting, as `edit_config` does. Writes JSON, `{"error":"","text":"the
+/// new file"}` or `{"error":"...","text":""}`, and returns its length like
+/// `bloodsmith_config`.
+@export("bloodsmith_edit")
+pub fn edit_c(text: [u8], path: [u8], value: [u8], mut out: [u8]) -> u64 {
+    let json = std.json.encode(edited(text, path, value))
+    if json.len() <= out.len() {
+        for i in 0..json.len() { out[i] = json.byte(i) }
+    }
+    json.len()
+}
+
+priv fn edited(text: [u8], path: [u8], value: [u8]) -> Edited {
+    let sorry = "the config is not plain text"
+    let .Some(old) = (try std.text.from_utf8_slice(text)).ok() else { return Edited { error: sorry, text: "" } }
+    let .Some(at) = (try std.text.from_utf8_slice(path)).ok() else { return Edited { error: sorry, text: "" } }
+    let .Some(to) = (try std.text.from_utf8_slice(value)).ok() else { return Edited { error: sorry, text: "" } }
+    match move try edit_config(old, at, to) {
+        .Ok(new) => Edited { error: "", text: new }
+        .Err(e) => Edited { error: e.msg, text: "" }
+    }
+}
