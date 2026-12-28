@@ -5,7 +5,7 @@ Hammerspoon setup. The config and the frame maths are written in
 [Blood](https://blood-lang.org). A small Swift app handles hotkeys, windows
 and the grid picker.
 
-![Windows snapped to halves, quarters and thirds, each showing its shortcut](https://github.com/user-attachments/assets/15038859-519a-477d-a063-06f8a1de7a98)
+![Windows snapped to halves, quarters and thirds, each showing its shortcut](https://github.com/user-attachments/assets/6addfe12-c6f9-447c-b984-7bf1fee5f8a6)
 
 - Snap windows to halves, quarters, thirds or your own regions
 - Pick any area from a [grid](#grid-picker)
@@ -56,7 +56,7 @@ manager hides the icon or `show-in` is `"none"`. With a Dock icon, clicking it
 does the same, right-clicking it shows the menu, and a problem adds a `!` badge.
 `just doctor ~/Applications/Bloodsmith.app` checks an installed copy.
 
-![The Setup tab with Accessibility access off and a button to fix it](https://github.com/user-attachments/assets/250e32a3-08b8-4b3f-ad25-b31dcf0bccfe)
+![The Setup tab with Accessibility access off and a button to fix it](https://github.com/user-attachments/assets/aeadc2ba-2294-45dd-9332-b092d2a5c428)
 
 Run `just certificate` once on each Mac that builds Bloodsmith. It adds a
 self-signed certificate to the login keychain, and builds use it from then on.
@@ -69,7 +69,7 @@ Choose **Settings…** in the menu to start Bloodsmith when you log in, and to s
 where its icon is, the theme, margins, gap and default grid. Changes apply right
 away.
 
-![The Settings tab, with Start at login, icon, theme, margin, gap and grid](https://github.com/user-attachments/assets/1172a133-a33e-41a2-ac2a-8cc4683cf44f)
+![The Settings tab, with Start at login, icon, theme, margin, gap and grid](https://github.com/user-attachments/assets/6e730591-a044-46d8-9f57-dc3dc53e19ab)
 
 These are saved in the config file below, one line at a time, so your comments and
 everything else in it stay as they are. You can use both: the window follows edits
@@ -83,7 +83,7 @@ Choose a grid for each one below the map, and who it is for:
 - **Every** display with that resolution
 - The rule it would follow otherwise: a size "and up", or the default grid
 
-![The Displays tab, with a map of three displays and the grid of each](https://github.com/user-attachments/assets/73910dae-6049-4052-aea0-0baa82b3cd2b)
+![The Displays tab, with a map of three displays and the grid of each](https://github.com/user-attachments/assets/6fb77801-3088-47f5-bac0-5f2412a37d4e)
 
 ## Config
 
@@ -117,7 +117,7 @@ the cheat sheet, grid picker, window hints, setup window and messages.
 | `blood-light` | The same reds on a pale background |
 | `dracula` | [Dracula](https://draculatheme.com)'s purple, pink and cyan |
 
-![The cheat sheet in the blood, blood-light and dracula themes](https://github.com/user-attachments/assets/935c99c8-c9b3-4d23-a915-50cd48da9fba)
+![The cheat sheet in the blood, blood-light and dracula themes](https://github.com/user-attachments/assets/882aba08-f1bc-4172-a2f6-34f6827c84d0)
 
 ### Dracula
 
@@ -125,7 +125,7 @@ the cheat sheet, grid picker, window hints, setup window and messages.
 theme = "dracula"
 ```
 
-![The cheat sheet in the dracula theme](https://github.com/user-attachments/assets/3451e0df-3688-4e74-a363-0c7dbcf28538)
+![The cheat sheet in the dracula theme](https://github.com/user-attachments/assets/f9f5e74a-93fa-4894-9f02-6fc1a3431df1)
 
 ### Your own theme
 
@@ -144,7 +144,7 @@ section = "#7dcfff"
 key = "#ff9e64"
 ```
 
-![The cheat sheet in the custom midnight theme](https://github.com/user-attachments/assets/c5dce3c3-6abd-43d1-8e3b-96b97d279a1a)
+![The cheat sheet in the custom midnight theme](https://github.com/user-attachments/assets/848ec9a9-334b-4032-8200-1928a93fdefc)
 
 | Color | Used for |
 | ----- | -------- |
@@ -165,7 +165,7 @@ such as a misspelled color name, is shown on screen and the old theme stays.
 
 `hyper+/` shows every shortcut in your config, and what `hyper` stands for. Any key or click closes it.
 
-![The cheat sheet, listing shortcuts under Resize, Move, Apps and Bloodsmith](https://github.com/user-attachments/assets/028775e9-0aa1-45ef-a3b9-86a70042d975)
+![The cheat sheet, listing shortcuts under Resize, Move, Apps, Commands and Bloodsmith](https://github.com/user-attachments/assets/5fbb6e56-2300-4188-8ba6-354ff9fd1d1b)
 
 ## Your own commands
 
@@ -234,7 +234,7 @@ panel's pixels. A 4K display that looks like 2560x1440 counts as 2560x1440.
 The Displays tab in [Settings](#settings) shows each display's name, resolution and
 grid, and why it got that grid. `just plan` prints the same. Run `just check-config` to check a config before using it.
 
-![A 6x4 grid over a window, with the first cell chosen](https://github.com/user-attachments/assets/97cabcf7-c65c-4cbc-b0a7-d0e39d34458f)
+![A 6x4 grid over a window, with the first cell chosen](https://github.com/user-attachments/assets/fcb171af-8315-46ef-a574-68bbbddfd2d9)
 
 ## Window hints
 
