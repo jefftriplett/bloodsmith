@@ -12,6 +12,8 @@ Work moved from the Mini to the Studio. See [README.md](README.md) for use and l
   running on the Studio. It still runs on the Mini, where Bloodsmith is stopped.
 - The Studio has its own `~/.config/bloodsmith/config.toml`, so changes to
   `config.default.toml` do not reach it. Add new settings to both.
+- The user's app toggles are only in that file, on purpose. `config.default.toml`
+  ships none, so another Mac needs a copy of the file to get them.
 
 ## What is proven
 
