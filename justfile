@@ -22,10 +22,17 @@ core:
 # Build and sign the app
 build: core
     mkdir -p {{ bundle }}/Contents/MacOS {{ bundle }}/Contents/Resources
-    cp config.default.toml {{ bundle }}/Contents/Resources/
+    cp config.default.toml app/AppIcon.icns {{ bundle }}/Contents/Resources/
     cp app/Info.plist {{ bundle }}/Contents/Info.plist
     swiftc -O -swift-version 5 -target arm64-apple-macos15.0 -import-objc-header build/bloodsmith_core.h app/*.swift build/libbloodsmith_core.a -framework AppKit -framework ApplicationServices -framework Carbon -o {{ bundle }}/Contents/MacOS/Bloodsmith
     codesign --force --sign "{{ identity }}" {{ bundle }}
+
+# Redraw app/AppIcon.icns from tools/icon.swift
+icon:
+    rm -rf build/AppIcon.iconset
+    mkdir -p build/AppIcon.iconset
+    swift tools/icon.swift build/AppIcon.iconset
+    iconutil -c icns build/AppIcon.iconset -o app/AppIcon.icns
 
 # Check a config file
 check-config file="config.default.toml": build

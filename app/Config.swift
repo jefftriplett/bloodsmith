@@ -21,6 +21,11 @@ enum Command: String, Codable {
     case shell
 }
 
+/// Groups of shortcuts, by the title they are shown under.
+enum Section: String {
+    case resize = "Resize", move = "Move", apps = "Apps", commands = "Commands", bloodsmith = "Bloodsmith"
+}
+
 /// A checked config, as the Blood core hands it over.
 struct Config: Codable {
     struct DisplayGrid: Codable {
@@ -75,6 +80,17 @@ struct Config: Codable {
             case .hints: return "Windows of this app"
             case .reload: return "Reload config"
             case .cheatSheet: return "Show shortcuts"
+            }
+        }
+
+        /// Where the menu and the cheat sheet list it.
+        var section: Section {
+            switch command {
+            case .region: .resize
+            case .anchor, .nextDisplay, .previousDisplay, .undo, .restore, .grid: .move
+            case .hints, .app: .apps
+            case .shell: .commands
+            case .reload, .cheatSheet: .bloodsmith
             }
         }
 

@@ -55,13 +55,13 @@ final class CheatSheet {
 
     /// Config order is kept inside each section.
     private static func columns(_ config: Config) -> [[SheetView.Section]] {
-        func section(_ title: String, _ commands: Set<Command>) -> SheetView.Section {
-            .init(title: title, rows: config.hotkeys.filter { commands.contains($0.command) }.map { ($0.modifierText(hyper: config.hyper), $0.keySymbol, $0.label) })
+        func section(_ section: Section) -> SheetView.Section {
+            .init(title: section.rawValue, rows: config.hotkeys.filter { $0.section == section }.map { ($0.modifierText(hyper: config.hyper), $0.keySymbol, $0.label) })
         }
         return [
-            [section("Resize", [.region])],
-            [section("Move", [.anchor, .nextDisplay, .previousDisplay, .undo, .restore, .grid])],
-            [section("Apps", [.hints, .app]), section("Commands", [.shell]), section("Bloodsmith", [.reload, .cheatSheet])],
+            [section(.resize)],
+            [section(.move)],
+            [section(.apps), section(.commands), section(.bloodsmith)],
         ].map { $0.filter { !$0.rows.isEmpty } }.filter { !$0.isEmpty }
     }
 }

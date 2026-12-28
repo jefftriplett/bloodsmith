@@ -236,13 +236,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             for warning in warnings { add(to: menu, "⚠️ " + warning.title, #selector(showSetup)) }
             menu.addItem(.separator())
         }
-        for (i, hotkey) in config.hotkeys.enumerated() {
-            if hotkey.command == .app, i > 0, config.hotkeys[i - 1].command != .app { menu.addItem(.separator()) }
-            // Shown as text: a real key equivalent could fire twice.
-            let item = add(to: menu, hotkey.label, #selector(chooseHotkey))
-            item.tag = i
-            item.badge = NSMenuItemBadge(string: hotkey.keys)
+        for section in [Section.resize, .move, .apps, .commands] {
+            let submenu = NSMenu(title: section.rawValue)
+            addHotkeys(in: section, to: submenu)
+            guard submenu.numberOfItems > 0 else { continue }
+            menu.addItem(withTitle: section.rawValue, action: nil, keyEquivalent: "").submenu = submenu
         }
+        menu.addItem(.separator())
+        addHotkeys(in: .bloodsmith, to: menu)
         if !unavailable.isEmpty {
             menu.addItem(.separator())
             menu.addItem(withTitle: "Could not register: " + unavailable.joined(separator: ", "), action: nil, keyEquivalent: "")
@@ -252,6 +253,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add(to: menu, "Edit Config…", #selector(editConfig))
         add(to: menu, "Start at Login", #selector(toggleLogin)).state = LoginItem.isOn ? .on : .off
         menu.addItem(withTitle: "Quit Bloodsmith", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+    }
+
+    private func addHotkeys(in section: Section, to menu: NSMenu) {
+        for (i, hotkey) in config.hotkeys.enumerated() where hotkey.section == section {
+            // Shown as text: a real key equivalent could fire twice.
+            let item = add(to: menu, hotkey.label, #selector(chooseHotkey))
+            item.tag = i
+            item.badge = NSMenuItemBadge(string: hotkey.modifierText(hyper: config.hyper) + " " + hotkey.keySymbol)
+        }
     }
 
     @discardableResult
