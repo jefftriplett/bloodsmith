@@ -188,7 +188,8 @@ final class SettingsWindow {
     }
 
     private func buttons(_ views: [NSView]) -> NSView {
-        let row = NSStackView(views: [NSView()] + views)
+        let version = label("Version \(Setup.version)", .systemFont(ofSize: 12), theme.quiet, width: 130)
+        let row = NSStackView(views: [version, NSView()] + views)
         row.spacing = 10
         row.widthAnchor.constraint(equalToConstant: width).isActive = true
         return row

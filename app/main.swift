@@ -1,6 +1,10 @@
 import AppKit
 
 let arguments = CommandLine.arguments
+if arguments.contains("--version") {
+    print("Bloodsmith \(Setup.version)")
+    exit(0)
+}
 if arguments.contains("--doctor") { exit(doctor()) }
 if let i = arguments.firstIndex(of: "--start-at-login") {
     exit(startAtLogin(i + 1 < arguments.count ? arguments[i + 1] : "status"))

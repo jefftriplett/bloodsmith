@@ -41,6 +41,7 @@ just deploy HOST    # build, copy to another Mac over ssh, and start it there
 just doctor         # report missing permissions and conflicts
 just plan           # print where each hotkey would put a window; moves nothing
 just icon           # redraw the app icon
+just bump           # move to the next version
 ```
 
 Bloodsmith needs Accessibility access and never asks for it by itself. Choose
@@ -242,6 +243,17 @@ bring that window to the front. A is the current window and S the one behind it.
 Minimized windows are included; windows on other Spaces are not. Escape closes.
 
 ![Four windows, each with a letter and its title](https://github.com/user-attachments/assets/ff7aebcd-49bb-4a0c-9a4d-d8ad0bdfcf73)
+
+## Versions
+
+Versions are the year, the month and a number that starts again at 1 each month,
+such as `2026.12.1`. The Settings window shows the one you are running, and
+`just doctor` prints it.
+
+`just bump` moves to the next version with a commit and a tag, and needs
+[uv](https://docs.astral.sh/uv/). It does not push, so run
+`git push --follow-tags` or push the tag by name afterwards. `just bump-dry` only
+shows the change.
 
 ## Layout
 
