@@ -1,0 +1,96 @@
+import AppKit
+import ApplicationServices
+import Security
+
+/// One thing Bloodsmith needs, or that can get in its way.
+struct SetupCheck: Equatable {
+    enum Level: String {
+        case ok = "ok"
+        /// Worth knowing. Only shown in the full list.
+        case note = "note"
+        /// Works, but may misbehave. Also shown in the menu.
+        case warning = "WARNING"
+        /// Something does not work. Also changes the menu bar icon.
+        case problem = "PROBLEM"
+    }
+
+    var level: Level
+    var title: String
+    var detail = ""
+}
+
+enum Setup {
+    static let bundleID = "com.jefftriplett.bloodsmith"
+    static let accessibilityPane = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
+
+    /// `unavailable` is nil when this process has not registered the shortcuts.
+    /// `copies` is how many other copies of Bloodsmith may run.
+    static func checks(configProblem: String?, unavailable: [String]?, copies: Int = 0) -> [SetupCheck] {
+        var checks = [accessibility()]
+        if let configProblem {
+            checks.append(SetupCheck(level: .problem, title: "The config has a mistake", detail: configProblem))
+        } else {
+            checks.append(SetupCheck(level: .ok, title: "The config is valid"))
+        }
+        if let unavailable {
+            checks.append(unavailable.isEmpty
+                ? SetupCheck(level: .ok, title: "All shortcuts are registered")
+                : SetupCheck(level: .problem, title: "Some shortcuts could not be registered", detail: unavailable.joined(separator: ", ")))
+        }
+        if running("org.hammerspoon.Hammerspoon") > 0 {
+            checks.append(SetupCheck(level: .warning, title: "Hammerspoon is running",
+                                     detail: "If it uses the same shortcuts, each key press does both things."))
+        }
+        if running(bundleID) > copies {
+            checks.append(SetupCheck(level: .warning, title: "Another copy of Bloodsmith is running",
+                                     detail: "Both answer the shortcuts. Quit one of them."))
+        }
+        if isAdHocSigned() {
+            checks.append(SetupCheck(level: .note, title: "This build is ad hoc signed",
+                                     detail: "macOS may drop Accessibility access after each rebuild."))
+        }
+        return checks
+    }
+
+    private static func accessibility() -> SetupCheck {
+        if AXIsProcessTrusted() { return SetupCheck(level: .ok, title: "Accessibility access is on") }
+        return SetupCheck(level: .problem, title: "Accessibility access is off", detail: """
+            Bloodsmith cannot move windows without it. Turn it on in System Settings > Privacy & Security > Accessibility. \
+            If Bloodsmith already looks on there, the entry is from an older build: remove it with the minus button and add this app again.
+            """)
+    }
+
+    private static func running(_ id: String) -> Int {
+        NSRunningApplication.runningApplications(withBundleIdentifier: id)
+            .filter { $0.processIdentifier != getpid() && !$0.isTerminated }.count
+    }
+
+    private static func isAdHocSigned() -> Bool {
+        var code: SecCode?
+        var file: SecStaticCode?
+        var info: CFDictionary?
+        guard SecCodeCopySelf([], &code) == errSecSuccess, let code,
+              SecCodeCopyStaticCode(code, [], &file) == errSecSuccess, let file,
+              SecCodeCopySigningInformation(file, [], &info) == errSecSuccess,
+              let flags = (info as? [CFString: Any])?[kSecCodeInfoFlags] as? UInt32 else { return false }
+        return SecCodeSignatureFlags(rawValue: flags).contains(.adhoc)
+    }
+}
+
+/// `Bloodsmith --doctor` prints the setup checks. macOS gives a program started
+/// from a terminal the terminal's Accessibility access, so `just doctor` starts
+/// it with `open` to get the app's own answer.
+func doctor() -> Int32 {
+    var problem: String?
+    let hasOwn = FileManager.default.fileExists(atPath: Config.userFile.path)
+    do { _ = try Config.load(hasOwn ? Config.userFile : Config.defaultFile) } catch { problem = "\(error)" }
+
+    print("app: \(Bundle.main.bundlePath)")
+    print("config: \(hasOwn ? Config.userFile.path : "bundled default")")
+    if getppid() != 1 { print("note: started from another program, so Accessibility may be that program's. Use `just doctor`.") }
+    let checks = Setup.checks(configProblem: problem, unavailable: nil, copies: 1)
+    for check in checks {
+        print("\(check.level.rawValue): \(check.title)\(check.detail.isEmpty ? "" : ". \(check.detail)")")
+    }
+    return checks.contains { $0.level == .problem } ? 1 : 0
+}

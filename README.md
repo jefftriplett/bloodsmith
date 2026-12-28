@@ -18,12 +18,18 @@ just run            # build and start
 just test           # check, lint and test the Blood core
 just check-config ~/.config/bloodsmith/config.toml
 just deploy HOST    # build, copy to another Mac over ssh, and start it there
+just doctor         # report missing permissions and conflicts
 just plan           # print where each hotkey would put a window; moves nothing
 ```
 
-The first shortcut asks for Accessibility access. Builds are ad hoc signed, so
-macOS may ask again after a rebuild. To avoid that, set `BLOODSMITH_IDENTITY`
-to the name of a code signing certificate.
+Bloodsmith asks for Accessibility access when it starts without it. The menu bar
+icon is a warning triangle while access is off, the config has a mistake, or a
+shortcut could not be registered. **Check Setup…** in the menu lists every check,
+including whether Hammerspoon or a second copy of Bloodsmith is running.
+`just doctor ~/Applications/Bloodsmith.app` checks an installed copy.
+
+Builds are ad hoc signed, so macOS may drop that access after a rebuild. To avoid
+that, set `BLOODSMITH_IDENTITY` to the name of a code signing certificate.
 
 ## Config
 
