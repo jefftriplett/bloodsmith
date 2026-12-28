@@ -46,6 +46,8 @@ pub struct Hotkey {
 
 @derive(std.Json)
 pub struct Config {
+    /// Modifier bits, or 0 when hyper is not set.
+    pub hyper: u32
     pub theme: str
     pub margin: Margin
     pub gap: f64
@@ -176,7 +178,7 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
             })
         }
     }
-    Config { theme: theme, margin: margin, gap: gap, grid: grid, displays: displays, hotkeys: hotkeys }
+    Config { hyper: hyper, theme: theme, margin: margin, gap: gap, grid: grid, displays: displays, hotkeys: hotkeys }
 }
 
 /// Where an anchor command sends a window, as `anchor` in lib.blood takes it.

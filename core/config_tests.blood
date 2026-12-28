@@ -25,6 +25,7 @@ default = "6x4"
 "f5" = "grid"
 "hyper+/" = "cheat-sheet"
 """))?
+    assert c.hyper == (CTRL | ALT | CMD)
     assert c.margin.top == 4.0 && c.margin.left == 4.0
     assert c.gap == 8.5
     assert c.grid.cols == 6 && c.grid.rows == 4
@@ -43,7 +44,7 @@ default = "6x4"
 
 test "an empty config is fine" {
     let c = parse_config([])?
-    assert c.hotkeys.len() == 0
+    assert c.hotkeys.len() == 0 && c.hyper == 0
     assert c.grid.cols == 3 && c.grid.rows == 2
 }
 

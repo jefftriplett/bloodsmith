@@ -9,10 +9,10 @@ final class CheatSheet {
 
     var isOpen: Bool { panel != nil }
 
-    func open(_ hotkeys: [Config.Hotkey], theme: Theme) {
+    func open(_ config: Config) {
         close()
         guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
-        let view = SheetView(columns: Self.columns(hotkeys), theme: theme, limit: screen.visibleFrame.insetBy(dx: 24, dy: 24).size)
+        let view = SheetView(columns: Self.columns(config), hyper: Config.symbols(config.hyper), theme: Theme.named(config.theme), limit: screen.visibleFrame.insetBy(dx: 24, dy: 24).size)
         view.onClose = { [weak self] in self?.close() }
         let size = view.frame.size, area = screen.visibleFrame
         let new = SheetPanel(contentRect: CGRect(x: (area.midX - size.width / 2).rounded(), y: (area.midY - size.height / 2).rounded(),
@@ -48,9 +48,9 @@ final class CheatSheet {
     }
 
     /// Config order is kept inside each section.
-    private static func columns(_ hotkeys: [Config.Hotkey]) -> [[SheetView.Section]] {
+    private static func columns(_ config: Config) -> [[SheetView.Section]] {
         func section(_ title: String, _ commands: Set<Command>) -> SheetView.Section {
-            .init(title: title, rows: hotkeys.filter { commands.contains($0.command) }.map { ($0.modifierSymbols, $0.keySymbol, $0.label) })
+            .init(title: title, rows: config.hotkeys.filter { commands.contains($0.command) }.map { ($0.modifierText(hyper: config.hyper), $0.keySymbol, $0.label) })
         }
         return [
             [section("Resize", [.region])],
@@ -72,6 +72,8 @@ private final class SheetView: NSView {
     }
 
     private let theme: Theme
+    /// What hyper stands for, or empty when it is not set.
+    private let hyper: String
 
     private let pad: CGFloat = 32, titleHeight: CGFloat = 52, sectionHeight: CGFloat = 34, rowHeight: CGFloat = 34
     private let sectionGap: CGFloat = 16, columnGap: CGFloat = 40, capGap: CGFloat = 14, capPad: CGFloat = 10, footerHeight: CGFloat = 36
@@ -83,8 +85,9 @@ private final class SheetView: NSView {
     private let scale: CGFloat
     var onClose: (() -> Void)?
 
-    init(columns: [[Section]], theme: Theme, limit: CGSize) {
+    init(columns: [[Section]], hyper: String, theme: Theme, limit: CGSize) {
         self.theme = theme
+        self.hyper = hyper
         self.columns = columns
         let rows = columns.flatMap { $0 }.flatMap(\.rows)
         let cap = ceil(rows.map { Self.cap($0.mods, $0.key, theme).size().width }.max() ?? 0) + capPad * 2
@@ -105,7 +108,7 @@ private final class SheetView: NSView {
         setAccessibilityElement(true)
         setAccessibilityRole(.staticText)
         setAccessibilityLabel("Shortcuts")
-        setAccessibilityValue(rows.map { "\($0.label): \($0.mods)\($0.key)" }.joined(separator: "\n"))
+        setAccessibilityValue((hyper.isEmpty ? "" : "hyper is \(hyper)\n") + rows.map { "\($0.label): \($0.mods)\($0.key)" }.joined(separator: "\n"))
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
@@ -144,6 +147,12 @@ private final class SheetView: NSView {
         back.stroke()
 
         Self.text("Shortcuts", .systemFont(ofSize: 26, weight: .semibold), theme.title).draw(at: CGPoint(x: pad, y: pad - 6))
+        if !hyper.isEmpty {
+            let font = NSFont.monospacedSystemFont(ofSize: 16, weight: .medium)
+            let note = NSMutableAttributedString(attributedString: Self.text("hyper", font, theme.section))
+            note.append(Self.text(" = \(hyper)", font, theme.text))
+            note.draw(at: CGPoint(x: full.width - pad - note.size().width, y: pad + 3))
+        }
         let footer = Self.text("Press any key to close", .systemFont(ofSize: 13), theme.quiet)
         footer.draw(at: CGPoint(x: (full.width - footer.size().width) / 2, y: full.height - pad - footer.size().height + 6))
 

@@ -60,9 +60,11 @@ struct Config: Codable {
             }
         }
 
-        /// In the order macOS uses.
-        var modifierSymbols: String {
-            (mods & 1 != 0 ? "⌃" : "") + (mods & 2 != 0 ? "⌥" : "") + (mods & 4 != 0 ? "⇧" : "") + (mods & 8 != 0 ? "⌘" : "")
+        /// "hyper ⇧" when the shortcut holds everything hyper stands for.
+        func modifierText(hyper: Int) -> String {
+            guard hyper != 0, mods & hyper == hyper else { return Config.symbols(mods) }
+            let rest = Config.symbols(mods & ~hyper)
+            return rest.isEmpty ? "hyper" : "hyper \(rest)"
         }
 
         var keySymbol: String {
@@ -79,12 +81,19 @@ struct Config: Codable {
         }
     }
 
+    /// The same bits as a hotkey's `mods`, or 0 when it is not set.
+    var hyper: Int
     var theme: String
     var margin: Margin
     var gap: Double
     var grid: Grid
     var displays: [DisplayGrid]
     var hotkeys: [Hotkey]
+
+    /// In the order macOS uses.
+    static func symbols(_ mods: Int) -> String {
+        (mods & 1 != 0 ? "⌃" : "") + (mods & 2 != 0 ? "⌥" : "") + (mods & 4 != 0 ? "⇧" : "") + (mods & 8 != 0 ? "⌘" : "")
+    }
 
     /// The exact display name wins. Without one, "WQX DP" matches "WQX DP (2)".
     func grid(for name: String) -> Grid {
