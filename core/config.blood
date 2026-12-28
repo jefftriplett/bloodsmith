@@ -51,10 +51,12 @@ pub struct Hotkey {
     pub mods: u32
     /// macOS virtual key code.
     pub code: u32
-    /// A built-in command, `region`, `anchor` or `app`.
+    /// A built-in command, `region`, `anchor`, `app` or `shell`.
     pub command: str
-    /// The region's or app's name, or the command again.
+    /// The region's, app's or shell command's name, or the command again.
     pub title: str
+    /// What a shell command runs. Empty for everything else.
+    pub run: str
     /// For an anchor, x and y say where to go and -1 keeps that coordinate.
     pub part: Region
 }
@@ -107,7 +109,7 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
     let doc = toml.parse_bytes(text) catch {
         toml.Error { line, col, msg, .. } => fail BadConfig { msg: "line $line, column $col: $msg" }
     }
-    known_keys(doc, "", ["hyper", "theme", "themes", "layout", "regions", "grid", "hotkeys", "apps"])?
+    known_keys(doc, "", ["hyper", "theme", "themes", "layout", "regions", "grid", "hotkeys", "apps", "commands"])?
 
     let hyper: u32 = 0
     if doc.get("hyper") is .Some(v) {
@@ -211,6 +213,7 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
                 code: code
                 command: command
                 title: action.clone()
+                run: ""
                 part: part
             })
         }
@@ -228,6 +231,24 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
                 code: code
                 command: "app"
                 title: name
+                run: ""
+                part: Region { x: 0.0, y: 0.0, w: 1.0, h: 1.0 }
+            })
+        }
+    }
+    if doc.get("commands") is .Some(list) {
+        for e in entries(list, "commands")? {
+            let at = "commands.\"${e.key}\""
+            let (name, run) = shell_command(e.value, at)?
+            let (mods, code) = shortcut("commands", e.key, hyper)?
+            unused(hotkeys, "commands", e.key, mods, code)?
+            hotkeys.push(Hotkey {
+                keys: e.key.clone()
+                mods: mods
+                code: code
+                command: "shell"
+                title: name
+                run: run
                 part: Region { x: 0.0, y: 0.0, w: 1.0, h: 1.0 }
             })
         }
@@ -250,6 +271,29 @@ priv fn anchor_of(name: str) -> Option<Region> {
         _ => return .None
     }
     .Some(Region { x: x, y: y, w: 1.0, h: 1.0 })
+}
+
+/// A command's name and what it runs. Plain text is both.
+priv fn shell_command(v: toml.Value, at: str) -> (str, str) fails { BadConfig } {
+    let run: str = ""
+    let name: str = ""
+    match v {
+        .Str(line) => { run = line.trim().clone() }
+        .Table(_) => {
+            known_keys(v, at, ["name", "run"])?
+            if v.get("run") is .Some(raw) {
+                if raw is .Str(line) { run = line.trim().clone() }
+            }
+            if v.get("name") is .Some(raw) {
+                if raw is .Str(line) { name = line.trim().clone() }
+                if name.is_empty() { fail BadConfig { msg: "$at.name must be text" } }
+            }
+        }
+        _ => {}
+    }
+    if run.is_empty() { fail BadConfig { msg: "$at must have a command to run" } }
+    if name.is_empty() { name = run.clone() }
+    (name, run)
 }
 
 /// Refuse a shortcut that an earlier entry already has.

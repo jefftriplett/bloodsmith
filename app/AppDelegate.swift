@@ -144,6 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         if hotkey.command == .reload { return reloadAndTell() }
         if hotkey.command == .app { return toggle(hotkey.title) }
+        if hotkey.command == .shell { return runShell(hotkey) }
         if hotkey.command == .grid, picker.isOpen { return picker.close() }
         guard AXIsProcessTrusted() else {
             refreshSetup()
@@ -189,6 +190,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
+    }
+
+    private func runShell(_ hotkey: Config.Hotkey) {
+        picker.close()
+        ShellCommand.run(hotkey.run) { [weak self] worked, words in
+            if !worked {
+                self?.toast.show("\(hotkey.label): \(words)", symbol: "exclamationmark.triangle.fill", seconds: 4)
+            } else if !words.isEmpty {
+                self?.toast.show(words, symbol: "checkmark.circle.fill", seconds: 2)
+            }
+        }
     }
 
     /// Needs no Accessibility access.

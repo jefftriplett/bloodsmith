@@ -70,6 +70,7 @@ menu say what is wrong and the last good config stays in use.
 | `[grid]` | Picker grid size: by default, by resolution, and by display name |
 | `[hotkeys]` | Shortcut to region name or command |
 | `[apps]` | Shortcut to an app: brings it to the front, or hides it when it is already there |
+| `[commands]` | Shortcut to a [command of your own](#your-own-commands) |
 
 ## Themes
 
@@ -131,6 +132,20 @@ such as a misspelled color name, is shown on screen and the old theme stays.
 `hyper+/` shows every shortcut in your config, and what `hyper` stands for. Any key or click closes it.
 
 ![The cheat sheet, listing shortcuts under Resize, Move, Apps and Bloodsmith](https://github.com/user-attachments/assets/028775e9-0aa1-45ef-a3b9-86a70042d975)
+
+## Your own commands
+
+A shortcut can run any shell command:
+
+```toml
+[commands]
+"hyper+l" = { name = "Turn off displays", run = "pmset displaysleepnow" }
+"hyper+i" = "ipconfig getifaddr en0"
+```
+
+`name` is what the cheat sheet and menu show. Bloodsmith shows the last line the
+command prints, or its last error if it fails. Commands run with `/bin/sh` in your
+home folder, as you, so only add ones you trust.
 
 ## Coming from SizeUp
 

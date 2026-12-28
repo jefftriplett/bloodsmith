@@ -61,7 +61,7 @@ final class CheatSheet {
         return [
             [section("Resize", [.region])],
             [section("Move", [.anchor, .nextDisplay, .previousDisplay, .undo, .restore, .grid])],
-            [section("Apps", [.hints, .app]), section("Bloodsmith", [.reload, .cheatSheet])],
+            [section("Apps", [.hints, .app]), section("Commands", [.shell]), section("Bloodsmith", [.reload, .cheatSheet])],
         ].map { $0.filter { !$0.rows.isEmpty } }.filter { !$0.isEmpty }
     }
 }
