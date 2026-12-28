@@ -56,7 +56,7 @@ manager hides the icon or `show-in` is `"none"`. With a Dock icon, clicking it
 does the same, right-clicking it shows the menu, and a problem adds a `!` badge.
 `just doctor ~/Applications/Bloodsmith.app` checks an installed copy.
 
-![The Setup tab with Accessibility access off and a button to fix it](https://github.com/user-attachments/assets/aeadc2ba-2294-45dd-9332-b092d2a5c428)
+![The Setup tab with Accessibility access off and a button to fix it](https://github.com/user-attachments/assets/c719e76f-1894-4d05-aeae-7d90c07ca03b)
 
 Run `just certificate` once on each Mac that builds Bloodsmith. It adds a
 self-signed certificate to the login keychain, and builds use it from then on.
@@ -69,7 +69,7 @@ Choose **Settings…** in the menu to start Bloodsmith when you log in, and to s
 where its icon is, the theme, margins, gap and default grid. Changes apply right
 away.
 
-![The Settings tab, with Start at login, icon, theme, margin, gap and grid](https://github.com/user-attachments/assets/6e730591-a044-46d8-9f57-dc3dc53e19ab)
+![The Settings tab, with Start at login, icon, theme, margin, gap and grid](https://github.com/user-attachments/assets/4d9f0250-96b4-4210-b303-be01dde45d62)
 
 These are saved in the config file below, one line at a time, so your comments and
 everything else in it stay as they are. You can use both: the window follows edits
@@ -83,7 +83,7 @@ Choose a grid for each one below the map, and who it is for:
 - **Every** display with that resolution
 - The rule it would follow otherwise: a size "and up", or the default grid
 
-![The Displays tab, with a map of three displays and the grid of each](https://github.com/user-attachments/assets/6fb77801-3088-47f5-bac0-5f2412a37d4e)
+![The Displays tab, with a map of three displays and the grid of each](https://github.com/user-attachments/assets/a469eddd-0394-4dd3-b75c-276851c900ba)
 
 ## Config
 
@@ -247,8 +247,8 @@ Minimized windows are included; windows on other Spaces are not. Escape closes.
 ## Versions
 
 Versions are the year, the month and a number that starts again at 1 each month,
-such as `2026.12.1`. The Settings window shows the one you are running, and
-`just doctor` prints it.
+such as `2026.12.1`. **About Bloodsmith** in the menu shows the one you are running,
+and `just doctor` prints it.
 
 `just bump` moves to the next version with a commit and a tag, and needs
 [uv](https://docs.astral.sh/uv/). It does not push, so run
