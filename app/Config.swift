@@ -13,7 +13,7 @@ struct Margin: Codable {
 
 /// What a shortcut does. The names match `is_command` in core/config.blood.
 enum Command: String, Codable {
-    case region, anchor, undo, restore, grid, reload, app
+    case region, anchor, undo, restore, grid, hints, reload, app
     case nextDisplay = "next-display"
     case previousDisplay = "previous-display"
     case cheatSheet = "cheat-sheet"
@@ -54,6 +54,7 @@ struct Config: Codable {
             case .undo: return "Undo last move"
             case .restore: return "Restore original place"
             case .grid: return "Choose on a grid"
+            case .hints: return "Windows of this app"
             case .reload: return "Reload config"
             case .cheatSheet: return "Show shortcuts"
             }

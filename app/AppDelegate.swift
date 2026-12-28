@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let picker = GridPicker()
     private let toast = Toast()
     private let sheet = CheatSheet()
+    private let hints = WindowHints()
     private var watcher: ConfigWatcher?
     private var statusItem: NSStatusItem!
     private var config: Config!
@@ -62,6 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         toast.theme = Theme.named(config.theme)
         picker.close()
         sheet.close()
+        hints.close()
         hotKeys.unregisterAll()
         unavailable = config.hotkeys.filter { hotkey in
             !hotKeys.register(hotkey.code, modifiers: hotkey.carbonModifiers) { [weak self] in self?.run(hotkey) }
@@ -139,9 +141,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Commands
 
     private func run(_ hotkey: Config.Hotkey) {
-        // Any shortcut closes the sheet, and still does its own job.
-        let sheetWasOpen = sheet.isOpen
+        // Any shortcut closes the sheet and the hints, and still does its own job.
+        let sheetWasOpen = sheet.isOpen, hintsWereOpen = hints.isOpen
         sheet.close()
+        hints.close()
         if hotkey.command == .cheatSheet {
             picker.close()
             if !sheetWasOpen { sheet.open(config.hotkeys, theme: Theme.named(config.theme)) }
@@ -155,6 +158,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             toast.show("Accessibility access is off. Open Bloodsmith again to fix it.",
                        symbol: "exclamationmark.triangle.fill", seconds: 4)
             return NSSound.beep()
+        }
+        if hotkey.command == .hints {
+            picker.close()
+            guard !hintsWereOpen, let app = NSWorkspace.shared.frontmostApplication else { return }
+            if !hints.open(for: app, theme: Theme.named(config.theme)) {
+                toast.show("\(app.localizedName ?? "This app") has no windows here", symbol: "macwindow", seconds: 2)
+            }
+            return
         }
         guard let app = NSWorkspace.shared.frontmostApplication,
               let window = AXWindow.focused(pid: app.processIdentifier), let frame = window.frame else {

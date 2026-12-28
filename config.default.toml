@@ -49,7 +49,7 @@ default = "3x2"
 "EDIIG0216" = "6x4"
 
 # Shortcut = region name, or one of these commands:
-#   next-display  previous-display  grid  reload  cheat-sheet
+#   next-display  previous-display  grid  hints  reload  cheat-sheet
 #   undo      back to the last place; again to return
 #   restore   back to where the window was before Bloodsmith first moved it
 #   anchor-left  anchor-right  anchor-top  anchor-bottom  anchor-center
@@ -82,6 +82,7 @@ default = "3x2"
 "hyper+z" = "undo"
 "hyper+shift+z" = "restore"
 "hyper+g" = "grid"
+"hyper+." = "hints"
 "hyper+r" = "reload"
 "hyper+/" = "cheat-sheet"
 

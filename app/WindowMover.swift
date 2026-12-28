@@ -17,6 +17,33 @@ struct AXWindow: Hashable {
         return AXWindow(element: value as! AXUIElement)
     }
 
+    /// The app's ordinary windows and dialogs on this Space, front to back.
+    static func all(pid: pid_t) -> [AXWindow] {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 1)
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value) == .success,
+              let elements = value as? [AXUIElement] else { return [] }
+        return elements.map(AXWindow.init).filter {
+            [kAXStandardWindowSubrole, kAXDialogSubrole].contains($0.attribute(kAXSubroleAttribute) as? String)
+        }
+    }
+
+    var title: String { attribute(kAXTitleAttribute) as? String ?? "" }
+    var isMinimized: Bool { attribute(kAXMinimizedAttribute) as? Bool ?? false }
+
+    /// Bring to the front of its app, out of the Dock if needed.
+    func focus() -> Bool {
+        if isMinimized { AXUIElementSetAttributeValue(element, kAXMinimizedAttribute as CFString, kCFBooleanFalse) }
+        AXUIElementSetAttributeValue(element, kAXMainAttribute as CFString, kCFBooleanTrue)
+        return AXUIElementPerformAction(element, kAXRaiseAction as CFString) == .success
+    }
+
+    private func attribute(_ name: String) -> CFTypeRef? {
+        var value: CFTypeRef?
+        return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
+    }
+
     var frame: CGRect? {
         var origin = CGPoint.zero
         var size = CGSize.zero
@@ -68,7 +95,7 @@ final class WindowMover {
             return Core.carry(window, from: areas[here], to: areas[(here + 1) % areas.count])
         case .previousDisplay:
             return Core.carry(window, from: areas[here], to: areas[(here + areas.count - 1) % areas.count])
-        case .undo, .restore, .grid, .reload, .cheatSheet, .app:
+        case .undo, .restore, .grid, .reload, .cheatSheet, .hints, .app:
             return nil
         }
     }

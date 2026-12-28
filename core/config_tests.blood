@@ -88,10 +88,11 @@ test "margins can differ by edge" {
 }
 
 test "anchors and restore are commands" {
-    let c = parse_config(std.bytes.of_str("[hotkeys]\n\"cmd+left\" = \"anchor-left\"\n\"cmd+z\" = \"restore\""))?
+    let c = parse_config(std.bytes.of_str("[hotkeys]\n\"cmd+left\" = \"anchor-left\"\n\"cmd+z\" = \"restore\"\n\"cmd+.\" = \"hints\""))?
     assert c.hotkeys[0].command == "anchor"
     assert c.hotkeys[0].part.x == 0.0 && c.hotkeys[0].part.y == -1.0
     assert c.hotkeys[1].command == "restore"
+    assert c.hotkeys[2].command == "hints" && c.hotkeys[2].code == 47
     assert problem("[regions]\nanchor-left = { x = 0, y = 0, w = 1, h = 1 }") == "regions.anchor-left: that name is a built-in command"
 }
 
