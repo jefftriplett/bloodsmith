@@ -55,9 +55,19 @@ enum Setup {
     private static func accessibility() -> SetupCheck {
         if AXIsProcessTrusted() { return SetupCheck(level: .ok, title: "Accessibility access is on") }
         return SetupCheck(level: .problem, title: "Accessibility access is off", detail: """
-            Bloodsmith cannot move windows without it. Turn it on in System Settings > Privacy & Security > Accessibility. \
-            If Bloodsmith already looks on there, the entry is from an older build: remove it with the minus button and add this app again.
+            Bloodsmith cannot move windows without it. Choose Fix Accessibility Access… in its menu, then turn Bloodsmith on in System Settings. \
+            If it already looks on there, that entry is from an older build, and the fix replaces it.
             """)
+    }
+
+    /// Removes only Bloodsmith's entry from the Accessibility list.
+    static func clearAccessibilityEntry() -> Bool {
+        let tool = Process()
+        tool.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+        tool.arguments = ["reset", "Accessibility", bundleID]
+        do { try tool.run() } catch { return false }
+        tool.waitUntilExit()
+        return tool.terminationStatus == 0
     }
 
     private static func running(_ id: String) -> Int {

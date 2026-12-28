@@ -22,7 +22,9 @@ just doctor         # report missing permissions and conflicts
 just plan           # print where each hotkey would put a window; moves nothing
 ```
 
-Bloodsmith asks for Accessibility access when it starts without it. The menu bar
+Bloodsmith needs Accessibility access and never asks for it by itself. Choose
+**Fix Accessibility Access…** in the menu, which also clears an entry left by an
+older build, then turn Bloodsmith on in System Settings. The menu bar
 icon is a warning triangle while access is off, the config has a mistake, or a
 shortcut could not be registered. **Check Setup…** in the menu lists every check,
 including whether Hammerspoon or a second copy of Bloodsmith is running.

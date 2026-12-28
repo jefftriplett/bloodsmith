@@ -25,7 +25,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // macOS does not announce access changes, so look every two seconds.
         setupTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.refreshSetup() }
         setupTimer?.tolerance = 1
-        if !AXIsProcessTrusted() { askForAccess() }
 
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main
@@ -83,10 +82,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             "\(marks[check.level]!) \(check.title)" + (check.detail.isEmpty ? "" : "\n\(check.detail)")
         }.joined(separator: "\n\n")
         let trusted = AXIsProcessTrusted()
-        if !trusted { alert.addButton(withTitle: "Open Accessibility Settings") }
+        if !trusted { alert.addButton(withTitle: "Fix Accessibility Access") }
         alert.addButton(withTitle: "OK")
         NSApp.activate()
-        if alert.runModal() == .alertFirstButtonReturn, !trusted { NSWorkspace.shared.open(Setup.accessibilityPane) }
+        if alert.runModal() == .alertFirstButtonReturn, !trusted { fixAccess() }
     }
 
     private func reloadAndTell() {
@@ -121,7 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if hotkey.command == .grid, picker.isOpen { return picker.close() }
         guard AXIsProcessTrusted() else {
             refreshSetup()
-            toast.show("Accessibility access is off. Choose Check Setup… in the Bloodsmith menu.",
+            toast.show("Accessibility access is off. Choose Fix Accessibility Access… in the Bloodsmith menu.",
                        symbol: "exclamationmark.triangle.fill", seconds: 4)
             return NSSound.beep()
         }
@@ -141,7 +140,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    @objc private func askForAccess() {
+    /// Only ever runs when chosen by the user. The list can hold an entry from an
+    /// older build that looks on but no longer matches, and asking again does not
+    /// replace it. So clear Bloodsmith's own entry first.
+    @objc private func fixAccess() {
+        guard !AXIsProcessTrusted() else { return refreshSetup() }
+        guard Setup.clearAccessibilityEntry() else {
+            toast.show("Could not clear the old entry. Remove Bloodsmith with the minus button, then add it again.",
+                       symbol: "exclamationmark.triangle.fill", seconds: 6)
+            NSWorkspace.shared.open(Setup.accessibilityPane)
+            return
+        }
         _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
     }
 
@@ -161,7 +170,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(.separator())
         }
         if !AXIsProcessTrusted() {
-            add(to: menu, "Allow Accessibility Access…", #selector(askForAccess))
+            add(to: menu, "Fix Accessibility Access…", #selector(fixAccess))
             menu.addItem(.separator())
         }
         let warnings = checks.filter { $0.level == .warning }
