@@ -133,6 +133,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func showSetup() { show(.setup) }
     @objc private func showSettings() { show(.settings) }
+    @objc private func showAbout() { show(.about) }
 
     private func show(_ tab: SettingsWindow.Tab) {
         refreshSetup()
@@ -314,6 +315,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add(to: menu, "Settings…", #selector(showSettings)).keyEquivalent = menu === NSApp.mainMenu?.items.first?.submenu ? "," : ""
         add(to: menu, "Check Setup…", #selector(showSetup))
         add(to: menu, "Edit Config…", #selector(editConfig))
+        add(to: menu, "About Bloodsmith", #selector(showAbout)).badge = NSMenuItemBadge(string: Setup.version)
         add(to: menu, "Start at Login", #selector(toggleLogin)).state = LoginItem.isOn ? .on : .off
     }
 

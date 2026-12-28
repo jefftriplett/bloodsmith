@@ -1,11 +1,11 @@
 import AppKit
 
 /// Bloodsmith's one window, in the theme's colors: basic settings, the displays
-/// with their grids, and the setup checks. It stays open and follows changes made anywhere, such as turning on
+/// with their grids, the setup checks, and what this app is. It stays open and follows changes made anywhere, such as turning on
 /// Accessibility access or saving the config in an editor.
 final class SettingsWindow {
     enum Tab: String, CaseIterable {
-        case settings = "Settings", displays = "Displays", setup = "Setup"
+        case settings = "Settings", displays = "Displays", setup = "Setup", about = "About"
     }
 
     private struct State: Equatable {
@@ -157,6 +157,7 @@ final class SettingsWindow {
         case .settings: settings(state)
         case .displays: displays(state)
         case .setup: setup(state)
+        case .about: about()
         }
         let stack = NSStackView(views: [tabs] + body)
         stack.orientation = .vertical
@@ -191,8 +192,7 @@ final class SettingsWindow {
     }
 
     private func buttons(_ views: [NSView]) -> NSView {
-        let version = label("Version \(Setup.version)", .systemFont(ofSize: 12), theme.quiet, width: 130)
-        let row = NSStackView(views: [version, NSView()] + views)
+        let row = NSStackView(views: [NSView()] + views)
         row.spacing = 10
         row.widthAnchor.constraint(equalToConstant: width).isActive = true
         return row
@@ -388,6 +388,48 @@ final class SettingsWindow {
     }
 }
 
+// MARK: About
+
+private extension SettingsWindow {
+    static let project = URL(string: "https://github.com/jefftriplett/bloodsmith")!
+    static let author = URL(string: "https://github.com/jefftriplett")!
+
+    func about() -> [NSView] {
+        // From the bundle: macOS may still have an old icon cached.
+        let icon = NSImageView(image: NSImage(named: "AppIcon") ?? NSApp.applicationIconImage)
+        icon.imageScaling = .scaleProportionallyUpOrDown
+        icon.setAccessibilityElement(false)
+        icon.widthAnchor.constraint(equalToConstant: 112).isActive = true
+        icon.heightAnchor.constraint(equalToConstant: 112).isActive = true
+        let version = label("Version \(Setup.version)", .systemFont(ofSize: 13), theme.quiet, width: width)
+        version.isSelectable = true
+        let by = NSStackView(views: [label("by", .systemFont(ofSize: 14), theme.text, width: 30), link("Jeff Triplett", to: Self.author)])
+        by.spacing = 4
+
+        let page = NSStackView(views: [
+            icon,
+            label("Bloodsmith", .systemFont(ofSize: 26, weight: .semibold), theme.title, width: width),
+            version,
+            by,
+            link("github.com/jefftriplett/bloodsmith", to: Self.project),
+        ])
+        page.orientation = .vertical
+        page.alignment = .centerX
+        page.spacing = 6
+        page.setCustomSpacing(14, after: version)
+        page.widthAnchor.constraint(equalToConstant: width).isActive = true
+        return [page, buttons([ThemedButton("Done", theme: theme, isMain: true) { [weak self] in self?.close() }])]
+    }
+
+    func link(_ title: String, to url: URL) -> NSView {
+        LinkButton(title, color: theme.section) { [weak self] in
+            // Stop floating, so the browser is not covered.
+            self?.panel?.level = .normal
+            NSWorkspace.shared.open(url)
+        }
+    }
+}
+
 private extension NSView {
     func descendant(_ id: NSUserInterfaceItemIdentifier) -> NSView? {
         if identifier == id { return self }
@@ -502,6 +544,28 @@ private final class NumberField: NSTextField, NSTextFieldDelegate {
         stringValue = SettingsChange.number(new)
         if new != value { run(new) }
     }
+}
+
+private final class LinkButton: NSButton {
+    private let run: () -> Void
+
+    init(_ title: String, color: NSColor, run: @escaping () -> Void) {
+        self.run = run
+        super.init(frame: .zero)
+        isBordered = false
+        attributedTitle = NSAttributedString(string: title, attributes: [
+            .font: NSFont.systemFont(ofSize: 14, weight: .medium), .foregroundColor: color, .underlineStyle: NSUnderlineStyle.single.rawValue,
+        ])
+        target = self
+        action = #selector(press)
+        setAccessibilityRole(.link)
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    @objc private func press() { run() }
 }
 
 private final class ThemedButton: NSButton {
