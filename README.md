@@ -117,7 +117,7 @@ the cheat sheet, grid picker, window hints, setup window and messages.
 | `blood-light` | The same reds on a pale background |
 | `dracula` | [Dracula](https://draculatheme.com)'s purple, pink and cyan |
 
-![The cheat sheet in the blood, blood-light and dracula themes](https://github.com/user-attachments/assets/882aba08-f1bc-4172-a2f6-34f6827c84d0)
+![The cheat sheet in the blood, blood-light and dracula themes](https://github.com/user-attachments/assets/0a0a7c6d-4b80-41f3-a486-13715d59bac9)
 
 ### Dracula
 
@@ -125,7 +125,7 @@ the cheat sheet, grid picker, window hints, setup window and messages.
 theme = "dracula"
 ```
 
-![The cheat sheet in the dracula theme](https://github.com/user-attachments/assets/f9f5e74a-93fa-4894-9f02-6fc1a3431df1)
+![The cheat sheet in the dracula theme](https://github.com/user-attachments/assets/0ee20e6d-59f1-4b95-a22b-c4a673fb6865)
 
 ### Your own theme
 
@@ -144,7 +144,7 @@ section = "#7dcfff"
 key = "#ff9e64"
 ```
 
-![The cheat sheet in the custom midnight theme](https://github.com/user-attachments/assets/848ec9a9-334b-4032-8200-1928a93fdefc)
+![The cheat sheet in the custom midnight theme](https://github.com/user-attachments/assets/7db8052c-0baa-4454-b4d3-776e936b132b)
 
 | Color | Used for |
 | ----- | -------- |
@@ -165,7 +165,7 @@ such as a misspelled color name, is shown on screen and the old theme stays.
 
 `hyper+/` shows every shortcut in your config, and what `hyper` stands for. Any key or click closes it.
 
-![The cheat sheet, listing shortcuts under Resize, Move, Apps, Commands and Bloodsmith](https://github.com/user-attachments/assets/5fbb6e56-2300-4188-8ba6-354ff9fd1d1b)
+![The cheat sheet, listing shortcuts under Resize, Move, Apps, Commands and Bloodsmith](https://github.com/user-attachments/assets/ac586ddf-1722-4d9e-ae9d-8f9b16452d17)
 
 ## Your own commands
 
@@ -238,7 +238,7 @@ grid, and why it got that grid. `just plan` prints the same. Run `just check-con
 
 ## Window hints
 
-`hyper+.` puts a letter on each window of the app you are in. Press the letter to
+`hyper+w` puts a letter on each window of the app you are in. Press the letter to
 bring that window to the front. A is the current window and S the one behind it.
 Minimized windows are included; windows on other Spaces are not. Escape closes.
 

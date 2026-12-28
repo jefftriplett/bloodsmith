@@ -89,7 +89,7 @@ struct Config: Codable {
             case .undo: return "Undo last move"
             case .restore: return "Restore original place"
             case .grid: return "Choose on a grid"
-            case .hints: return "Windows of this app"
+            case .hints: return "Label this app's windows"
             case .reload: return "Reload config"
             case .cheatSheet: return "Show shortcuts"
             }
