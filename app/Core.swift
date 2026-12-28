@@ -40,6 +40,14 @@ enum Core {
         return Int(bloodsmith_display(&window, displays, displays.count))
     }
 
+    /// Index of the nearest window in a direction. See `toward` in core/lib.blood.
+    static func toward(_ window: CGRect, _ others: [CGRect], x: Double, y: Double) -> Int? {
+        var window = bloodsmith_core_Rect(window)
+        let others = others.map { bloodsmith_core_Rect($0) }
+        let index = Int(bloodsmith_toward(&window, others, others.count, x, y))
+        return others.indices.contains(index) ? index : nil
+    }
+
     /// Index of the configured size that fits a display best.
     static func size(for display: (w: Int, h: Int), in sizes: [Config.SizeGrid.Size]) -> Int? {
         let list = sizes.map { bloodsmith_core_Size(w: UInt32($0.w), h: UInt32($0.h), at_least: UInt32($0.at_least)) }

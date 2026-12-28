@@ -1,6 +1,6 @@
 Package {
     name: "bloodsmith_core"
     version: "2026.12.3"
-    ffi: Ffi { symbols: ["bloodsmith_config", "bloodsmith_place", "bloodsmith_anchor", "bloodsmith_carry", "bloodsmith_settle", "bloodsmith_cells", "bloodsmith_display", "bloodsmith_size", "bloodsmith_edit"] }
+    ffi: Ffi { symbols: ["bloodsmith_config", "bloodsmith_place", "bloodsmith_anchor", "bloodsmith_carry", "bloodsmith_settle", "bloodsmith_cells", "bloodsmith_display", "bloodsmith_size", "bloodsmith_toward", "bloodsmith_edit"] }
     deps: [Dep { name: "toml", source: .Blood }]
 }

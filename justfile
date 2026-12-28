@@ -63,6 +63,16 @@ selftest: build
         kill "$window"
     done
 
+# Move the focus between three test windows. Takes the keyboard for a few seconds.
+selftest-focus: build
+    #!/usr/bin/env bash
+    set -euo pipefail
+    swiftc -swift-version 5 tools/testwindow.swift -o build/testwindow
+    windows=()
+    trap 'kill "${windows[@]}" 2>/dev/null || true' EXIT
+    for _ in 1 2 3; do build/testwindow & windows+=($!); done
+    {{ bundle }}/Contents/MacOS/Bloodsmith --selftest-focus "${windows[@]}"
+
 # Create a self-signed certificate in the login keychain, so rebuilds keep Accessibility access
 certificate:
     #!/usr/bin/env bash
