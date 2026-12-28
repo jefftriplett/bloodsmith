@@ -27,11 +27,17 @@ final class CheatSheet {
         new.isReleasedWhenClosed = false
         new.hidesOnDeactivate = false
         panel = new
+        let grace = FocusGrace()
         new.orderFrontRegardless()
         new.makeKey()
 
         observer = NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: new, queue: .main) { [weak self] _ in
-            self?.close()
+            // Not from inside the notification: the panel is still resigning.
+            DispatchQueue.main.async {
+                guard let self, self.panel === new, !new.isKeyWindow, !grace.hold(new) else { return }
+                NSLog("Bloodsmith: the cheat sheet closed because it lost the keyboard")
+                self.close()
+            }
         }
         // Clicks in other apps. Ones on the sheet itself go to the view.
         clicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in self?.close() }
