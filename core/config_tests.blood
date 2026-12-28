@@ -104,6 +104,22 @@ test "a theme is optional but must exist" {
     assert problem("theme = 4") == "theme must be \"blood\", \"blood-light\" or \"dracula\""
 }
 
+test "grids can go by resolution" {
+    let c = parse_config(std.bytes.of_str("[grid.resolutions]\n\"1920x1080\" = \"4x2\"\n\"2560x1440+\" = \"6x4\"\n\"3440+\" = \"8x4\""))?
+    assert c.resolutions.len() == 3
+    assert c.resolutions[0].size.w == 1920 && c.resolutions[0].size.h == 1080 && c.resolutions[0].size.at_least == 0
+    assert c.resolutions[0].grid.cols == 4
+    assert c.resolutions[1].size.h == 1440 && c.resolutions[1].size.at_least == 1
+    assert c.resolutions[2].size.w == 3440 && c.resolutions[2].size.h == 0 && c.resolutions[2].size.at_least == 1
+    let hint = " must look like \"1920x1080\", \"2560x1440+\" or \"2560+\""
+    assert problem("[grid.resolutions]\n\"2560\" = \"6x4\"") == "grid.resolutions: \"2560\"$hint"
+    assert problem("[grid.resolutions]\n\"big\" = \"6x4\"") == "grid.resolutions: \"big\"$hint"
+    assert problem("[grid.resolutions]\n\"1920x0\" = \"6x4\"") == "grid.resolutions: \"1920x0\"$hint"
+    assert problem("[grid.resolutions]\n\"1920x1080++\" = \"6x4\"") == "grid.resolutions: \"1920x1080++\"$hint"
+    assert problem("[grid.resolutions]\n\"1920x1080\" = \"99x4\"") == "grid.resolutions.\"1920x1080\" must be a grid from \"1x1\" to \"10x4\""
+    assert problem("[grid.resolutions]\n\"1920x1080\" = \"3x2\"\n\"1920 x 1080\" = \"6x4\"") == "grid.resolutions: \"1920 x 1080\" is there twice"
+}
+
 test "app mistakes are named" {
     assert problem("[apps]\n\"cmd+s\" = 4") == "apps.\"cmd+s\" must name an app"
     assert problem("[apps]\n\"cmd+s\" = \" \"") == "apps.\"cmd+s\" must name an app"
