@@ -1,11 +1,11 @@
 import AppKit
 
-/// Bloodsmith's one window, in the theme's colors: basic settings, and the setup
-/// checks. It stays open and follows changes made anywhere, such as turning on
+/// Bloodsmith's one window, in the theme's colors: basic settings, the displays
+/// with their grids, and the setup checks. It stays open and follows changes made anywhere, such as turning on
 /// Accessibility access or saving the config in an editor.
 final class SettingsWindow {
     enum Tab: String, CaseIterable {
-        case settings = "Settings", setup = "Setup"
+        case settings = "Settings", displays = "Displays", setup = "Setup"
     }
 
     private struct State: Equatable {
@@ -150,7 +150,11 @@ final class SettingsWindow {
         })
         tabs.spacing = 8
 
-        let body = state.tab == .settings ? settings(state) : setup(state)
+        let body = switch state.tab {
+        case .settings: settings(state)
+        case .displays: displays(state)
+        case .setup: setup(state)
+        }
         let stack = NSStackView(views: [tabs] + body)
         stack.orientation = .vertical
         stack.alignment = .leading
@@ -188,6 +192,13 @@ final class SettingsWindow {
         row.spacing = 10
         row.widthAnchor.constraint(equalToConstant: width).isActive = true
         return row
+    }
+
+    private func editButton() -> NSView {
+        ThemedButton("Edit Config…", theme: theme, isMain: false) { [weak self] in
+            self?.panel?.level = .normal
+            self?.onEditConfig?()
+        }
     }
 
     // MARK: Settings
@@ -264,10 +275,7 @@ final class SettingsWindow {
         add("Grid", note: values.hasOtherGrids ? "Columns x rows. The config sets other sizes for some displays." : "Columns x rows", grid)
 
         rows.append(buttons([
-            ThemedButton("Edit Config…", theme: theme, isMain: false) { [weak self] in
-                self?.panel?.level = .normal
-                self?.onEditConfig?()
-            },
+            editButton(),
             ThemedButton("Done", theme: theme, isMain: true) { [weak self] in
                 self?.panel?.makeFirstResponder(nil)
                 self?.close()
@@ -291,6 +299,39 @@ final class SettingsWindow {
         let row = NSStackView(views: [field, label("pt", .systemFont(ofSize: 13), theme.quiet, width: 20)])
         row.spacing = 5
         return row
+    }
+
+    // MARK: Displays
+
+    private func displays(_ state: State) -> [NSView] {
+        let displays = state.values.displays
+        let rows = displays.enumerated().map { i, display -> NSView in
+            let number = label("\(i + 1)", .monospacedDigitSystemFont(ofSize: 15, weight: .bold), theme.title, width: 20)
+            number.widthAnchor.constraint(equalToConstant: 18).isActive = true
+            let size = "\(Int(display.frame.width.rounded())) x \(Int(display.frame.height.rounded()))"
+            let text = NSStackView(views: [
+                label(display.name, .systemFont(ofSize: 15, weight: .medium), theme.text, width: 260),
+                label(size + (display.isMain ? ", main display" : ""), .systemFont(ofSize: 12), theme.quiet, width: 260),
+            ])
+            text.orientation = .vertical
+            text.alignment = .leading
+            text.spacing = 2
+            let grid = NSStackView(views: [
+                label("\(display.grid.cols) x \(display.grid.rows)", .monospacedDigitSystemFont(ofSize: 15, weight: .medium), theme.key, width: 90),
+                label(display.reason, .systemFont(ofSize: 12), theme.quiet, width: 110),
+            ])
+            grid.orientation = .vertical
+            grid.alignment = .trailing
+            grid.spacing = 2
+            let row = NSStackView(views: [number, text, NSView(), grid])
+            row.spacing = 8
+            row.widthAnchor.constraint(equalToConstant: width).isActive = true
+            return row
+        }
+        let map = DisplayMap(displays, theme: theme, width: width, maxHeight: 250)
+        let note = label("Resolutions are the \"looks like\" size in System Settings. Set grids by resolution or name under [grid] in the config.",
+                         .systemFont(ofSize: 12), theme.quiet, width: width)
+        return [map] + rows + [note, buttons([editButton(), ThemedButton("Done", theme: theme, isMain: true) { [weak self] in self?.close() }])]
     }
 
     // MARK: Setup
