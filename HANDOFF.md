@@ -56,7 +56,7 @@ what Accessibility access is tied to. Done on the Studio, not on the Mini.
 ## Not built yet
 
 - Overview: a map of all displays and their windows
-- Shortcut cheat sheet (hyper+/) and window hints (hyper+.)
+- Window hints (hyper+.)
 - The Studio's 2x2 display layout and the hyper+F swap of the two identical WQX
   panels, from `display_grid.lua`. It should only run on the Studio.
 

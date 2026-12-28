@@ -68,7 +68,7 @@ final class WindowMover {
             return Core.carry(window, from: areas[here], to: areas[(here + 1) % areas.count])
         case .previousDisplay:
             return Core.carry(window, from: areas[here], to: areas[(here + areas.count - 1) % areas.count])
-        case .undo, .restore, .grid, .reload, .app:
+        case .undo, .restore, .grid, .reload, .cheatSheet, .app:
             return nil
         }
     }

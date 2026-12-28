@@ -23,13 +23,15 @@ default = "6x4"
 "hyper+left" = "left"
 "Ctrl + Alt + Right" = "next-display"
 "f5" = "grid"
+"hyper+/" = "cheat-sheet"
 """))?
     assert c.margin.top == 4.0 && c.margin.left == 4.0
     assert c.gap == 8.5
     assert c.grid.cols == 6 && c.grid.rows == 4
     assert c.displays[0].name == "WQX DP (1)"
     assert c.displays[0].grid.cols == 10
-    assert c.hotkeys.len() == 3
+    assert c.hotkeys.len() == 4
+    assert c.hotkeys[3].command == "cheat-sheet" && c.hotkeys[3].code == 44
     assert c.hotkeys[0].mods == (CTRL | ALT | CMD)
     assert c.hotkeys[0].code == 123
     assert c.hotkeys[0].command == "region"

@@ -58,6 +58,10 @@ menu say what is wrong and the last good config stays in use.
 | `[hotkeys]` | Shortcut to region name or command |
 | `[apps]` | Shortcut to an app: brings it to the front, or hides it when it is already there |
 
+## Shortcuts
+
+`hyper+/` shows every shortcut in your config. Any key or click closes it.
+
 ## Coming from SizeUp
 
 | SizeUp | Bloodsmith |

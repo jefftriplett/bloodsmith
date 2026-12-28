@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let hotKeys = HotKeys()
     private let picker = GridPicker()
     private let toast = Toast()
+    private let sheet = CheatSheet()
     private var watcher: ConfigWatcher?
     private var statusItem: NSStatusItem!
     private var config: Config!
@@ -59,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         picker.close()
+        sheet.close()
         hotKeys.unregisterAll()
         unavailable = config.hotkeys.filter { hotkey in
             !hotKeys.register(hotkey.code, modifiers: hotkey.carbonModifiers) { [weak self] in self?.run(hotkey) }
@@ -136,6 +138,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Commands
 
     private func run(_ hotkey: Config.Hotkey) {
+        // Any shortcut closes the sheet, and still does its own job.
+        let sheetWasOpen = sheet.isOpen
+        sheet.close()
+        if hotkey.command == .cheatSheet {
+            picker.close()
+            if !sheetWasOpen { sheet.open(config.hotkeys) }
+            return
+        }
         if hotkey.command == .reload { return reloadAndTell() }
         if hotkey.command == .app { return toggle(hotkey.title) }
         if hotkey.command == .grid, picker.isOpen { return picker.close() }
@@ -213,7 +223,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for (i, hotkey) in config.hotkeys.enumerated() {
             if hotkey.command == .app, i > 0, config.hotkeys[i - 1].command != .app { menu.addItem(.separator()) }
             // Shown as text: a real key equivalent could fire twice.
-            let item = add(to: menu, hotkey.menuTitle, #selector(chooseHotkey))
+            let item = add(to: menu, hotkey.label, #selector(chooseHotkey))
             item.tag = i
             item.badge = NSMenuItemBadge(string: hotkey.keys)
         }
