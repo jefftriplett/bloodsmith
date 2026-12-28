@@ -20,6 +20,16 @@ and the grid picker.
 - [just](https://github.com/casey/just)
 - Blood 0.0.25 in `~/.blood`. Blood is pre-alpha, so other versions may not build this.
 
+To install Blood, download the installer, read it, then run it:
+
+```shell
+curl -fsSL https://blood-lang.org/install.sh -o install.sh
+sh install.sh --version 0.0.25
+```
+
+If `just test` says the toml dependency is not cached, run
+`~/.blood/bin/blood pkg fetch` in `core/`. The installed app runs without Blood.
+
 ## Use
 
 ```shell
@@ -30,6 +40,7 @@ just check-config ~/.config/bloodsmith/config.toml
 just deploy HOST    # build, copy to another Mac over ssh, and start it there
 just doctor         # report missing permissions and conflicts
 just plan           # print where each hotkey would put a window; moves nothing
+just icon           # redraw the app icon
 ```
 
 Bloodsmith needs Accessibility access and never asks for it by itself. Choose
@@ -217,3 +228,4 @@ Minimized windows are included; windows on other Spaces are not. Escape closes.
 | `core/lib.blood` | Regions, grids, display moves, and the C functions Swift calls |
 | `core/config.blood` | Reads and checks the TOML config |
 | `app/` | The Swift app |
+| `tools/icon.swift` | Draws the app icon |
