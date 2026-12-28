@@ -60,6 +60,8 @@ struct AXWindow: Hashable {
         return moved && sized
     }
 
+    func setPosition(_ origin: CGPoint) -> Bool { write(kAXPositionAttribute, .cgPoint, origin) }
+
     private func read<T: BitwiseCopyable>(_ name: String, _ type: AXValueType, _ out: inout T) -> Bool {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success,
@@ -103,7 +105,30 @@ final class WindowMover {
     @discardableResult
     func perform(_ hotkey: Config.Hotkey, on window: AXWindow, config: Config) -> Bool {
         guard let now = window.frame, let target = Self.target(hotkey, window: now, config: config) else { return false }
-        return move(window, to: target)
+        return fit(window, to: target, config: config)
+    }
+
+    /// Move, then keep all of the window on the display if its app has a
+    /// minimum size bigger than `target`.
+    @discardableResult
+    func fit(_ window: AXWindow, to target: CGRect, config: Config) -> Bool {
+        guard move(window, to: target) else { return false }
+        guard var now = window.frame, let first = Self.settled(now, target: target, config: config), first != now else { return true }
+        // Some apps answer before they have finished resizing, so look again.
+        for _ in 0..<5 {
+            usleep(40_000)
+            guard let next = window.frame else { return true }
+            if next == now { break }
+            now = next
+        }
+        if let spot = Self.settled(now, target: target, config: config), spot != now { _ = window.setPosition(spot.origin) }
+        return true
+    }
+
+    static func settled(_ window: CGRect, target: CGRect, config: Config) -> CGRect? {
+        let areas = Display.all().map(\.area)
+        guard !areas.isEmpty else { return nil }
+        return Core.settle(window, target: target, on: areas[Core.display(for: target, in: areas)], margin: config.margin)
     }
 
     @discardableResult

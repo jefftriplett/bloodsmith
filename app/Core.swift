@@ -16,6 +16,13 @@ enum Core {
         return result { bloodsmith_anchor(&window, &display, &margin, x, y, &$0) }
     }
 
+    /// Where a window belongs that may not have taken the size of `target`.
+    static func settle(_ window: CGRect, target: CGRect, on display: CGRect, margin: Margin) -> CGRect? {
+        var window = bloodsmith_core_Rect(window), target = bloodsmith_core_Rect(target)
+        var display = bloodsmith_core_Rect(display), margin = bloodsmith_core_Margin(margin)
+        return result { bloodsmith_settle(&window, &target, &display, &margin, &$0) }
+    }
+
     static func carry(_ window: CGRect, from: CGRect, to: CGRect) -> CGRect? {
         var window = bloodsmith_core_Rect(window), from = bloodsmith_core_Rect(from), to = bloodsmith_core_Rect(to)
         return result { bloodsmith_carry(&window, &from, &to, &$0) }
