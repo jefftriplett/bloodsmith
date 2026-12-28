@@ -25,6 +25,9 @@ build: core
     cp config.default.toml app/AppIcon.icns {{ bundle }}/Contents/Resources/
     cp app/Info.plist {{ bundle }}/Contents/Info.plist
     swiftc -O -swift-version 5 -target arm64-apple-macos15.0 -import-objc-header build/bloodsmith_core.h app/*.swift build/libbloodsmith_core.a -framework AppKit -framework ApplicationServices -framework Carbon -o {{ bundle }}/Contents/MacOS/Bloodsmith
+    # Local symbols are a third of the size. The full copy is for reading crash reports, with atos.
+    cp {{ bundle }}/Contents/MacOS/Bloodsmith build/Bloodsmith.unstripped
+    strip -x {{ bundle }}/Contents/MacOS/Bloodsmith
     codesign --force --sign "{{ identity }}" {{ bundle }}
 
 # Redraw app/AppIcon.icns from tools/icon.swift
