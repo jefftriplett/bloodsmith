@@ -104,6 +104,17 @@ test "a theme is optional but must exist" {
     assert problem("theme = 4") == "theme must be the name of a theme"
 }
 
+test "the icon can be in the menu bar, the Dock, both or neither" {
+    assert parse_config(std.bytes.of_str(""))?.show_in == "menu-bar"
+    assert parse_config(std.bytes.of_str("show-in = \"menu-bar\""))?.show_in == "menu-bar"
+    assert parse_config(std.bytes.of_str("show-in = \"dock\""))?.show_in == "dock"
+    assert parse_config(std.bytes.of_str("show-in = \"both\""))?.show_in == "both"
+    assert parse_config(std.bytes.of_str("show-in = \"none\""))?.show_in == "none"
+    let hint = "show-in must be \"menu-bar\", \"dock\", \"both\" or \"none\""
+    assert problem("show-in = \"menubar\"") == hint
+    assert problem("show-in = true") == hint
+}
+
 test "a custom theme changes some colors of a built-in one" {
     let c = parse_config(std.bytes.of_str("theme = \"night\"\n[themes.night]\nbase = \"dracula\"\ntitle = \"#7aA2f7\"\non-title = \"#000000\"\n[themes.other]\nkey = \"#ffffff\""))?
     assert c.theme == "dracula"

@@ -23,6 +23,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
+        // Only seen with a Dock icon, when Bloodsmith is the active app.
+        let appMenu = NSMenu()
+        appMenu.delegate = self
+        let bar = NSMenu()
+        bar.addItem(withTitle: "Bloodsmith", action: nil, keyEquivalent: "").submenu = appMenu
+        NSApp.mainMenu = bar
 
         reload()
         watcher = ConfigWatcher { [weak self] in self?.reloadAndTell() }
@@ -45,6 +51,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return false
     }
 
+    /// macOS adds its own Quit below these.
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        let menu = NSMenu()
+        fill(menu)
+        return menu
+    }
+
+    private func placeIcon() {
+        statusItem.isVisible = config.show_in.inMenuBar
+        let policy: NSApplication.ActivationPolicy = config.show_in.inDock ? .regular : .accessory
+        guard NSApp.activationPolicy() != policy else { return }
+        NSApp.setActivationPolicy(policy)
+        // Leaving the Dock hides the app's windows.
+        if setup.isOpen { DispatchQueue.main.async { [weak self] in self?.setup.bringForward() } }
+    }
+
     // MARK: Config
 
     /// A broken config never takes the shortcuts away: the last good one stays.
@@ -61,6 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        placeIcon()
         toast.theme = Theme.of(config)
         picker.close()
         sheet.close()
@@ -84,9 +107,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if setup.isOpen { setup.show(now, theme: Theme.of(config)) }
         let broken = now.first { $0.level == .problem }
         let label = broken.map { "Bloodsmith: \($0.title)" } ?? "Bloodsmith"
-        statusItem.button?.image = NSImage(
-            systemSymbolName: broken == nil ? "hammer.fill" : "exclamationmark.triangle.fill", accessibilityDescription: label)
+        statusItem.button?.image = broken == nil ? MenuBarIcon.drop
+            : NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: label)
+        statusItem.button?.setAccessibilityLabel(label)
         statusItem.button?.toolTip = label
+        NSApp.dockTile.badgeLabel = broken == nil ? nil : "!"
     }
 
     @objc private func showSetup() {
@@ -220,8 +245,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Menu
 
     func menuNeedsUpdate(_ menu: NSMenu) {
-        refreshSetup()
         menu.removeAllItems()
+        fill(menu)
+        menu.addItem(withTitle: "Quit Bloodsmith", action: #selector(NSApplication.terminate(_:)), keyEquivalent: menu === statusItem.menu ? "" : "q")
+    }
+
+    private func fill(_ menu: NSMenu) {
+        refreshSetup()
         if let problem {
             menu.addItem(withTitle: "Config problem, still using the last good one:", action: nil, keyEquivalent: "")
             menu.addItem(withTitle: problem, action: nil, keyEquivalent: "")
@@ -252,7 +282,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add(to: menu, "Check Setup…", #selector(showSetup))
         add(to: menu, "Edit Config…", #selector(editConfig))
         add(to: menu, "Start at Login", #selector(toggleLogin)).state = LoginItem.isOn ? .on : .off
-        menu.addItem(withTitle: "Quit Bloodsmith", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
     }
 
     private func addHotkeys(in section: Section, to menu: NSMenu) {
