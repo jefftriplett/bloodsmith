@@ -56,6 +56,7 @@ menu say what is wrong and the last good config stays in use.
 | `[regions]` | Named places, as fractions of a display |
 | `[grid]` | Picker grid size, by default and per display |
 | `[hotkeys]` | Shortcut to region name or command |
+| `[apps]` | Shortcut to an app: brings it to the front, or hides it when it is already there |
 
 ## Grid picker
 

@@ -25,7 +25,7 @@ enum Setup {
 
     /// `unavailable` is nil when this process has not registered the shortcuts.
     /// `copies` is how many other copies of Bloodsmith may run.
-    static func checks(configProblem: String?, unavailable: [String]?, copies: Int = 0) -> [SetupCheck] {
+    static func checks(configProblem: String?, unavailable: [String]?, missingApps: [String] = [], copies: Int = 0) -> [SetupCheck] {
         var checks = [accessibility()]
         if let configProblem {
             checks.append(SetupCheck(level: .problem, title: "The config has a mistake", detail: configProblem))
@@ -36,6 +36,9 @@ enum Setup {
             checks.append(unavailable.isEmpty
                 ? SetupCheck(level: .ok, title: "All shortcuts are registered")
                 : SetupCheck(level: .problem, title: "Some shortcuts could not be registered", detail: unavailable.joined(separator: ", ")))
+        }
+        if !missingApps.isEmpty {
+            checks.append(SetupCheck(level: .warning, title: "Some apps were not found", detail: missingApps.joined(separator: ", ")))
         }
         if running("org.hammerspoon.Hammerspoon") > 0 {
             checks.append(SetupCheck(level: .warning, title: "Hammerspoon is running",
@@ -92,13 +95,14 @@ enum Setup {
 /// it with `open` to get the app's own answer.
 func doctor() -> Int32 {
     var problem: String?
+    var missingApps: [String] = []
     let hasOwn = FileManager.default.fileExists(atPath: Config.userFile.path)
-    do { _ = try Config.load(hasOwn ? Config.userFile : Config.defaultFile) } catch { problem = "\(error)" }
+    do { missingApps = AppToggle.missing(in: try Config.load(hasOwn ? Config.userFile : Config.defaultFile)) } catch { problem = "\(error)" }
 
     print("app: \(Bundle.main.bundlePath)")
     print("config: \(hasOwn ? Config.userFile.path : "bundled default")")
     if getppid() != 1 { print("note: started from another program, so Accessibility may be that program's. Use `just doctor`.") }
-    let checks = Setup.checks(configProblem: problem, unavailable: nil, copies: 1)
+    let checks = Setup.checks(configProblem: problem, unavailable: nil, missingApps: missingApps, copies: 1)
     for check in checks {
         print("\(check.level.rawValue): \(check.title)\(check.detail.isEmpty ? "" : ". \(check.detail)")")
     }

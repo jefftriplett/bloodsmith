@@ -25,7 +25,10 @@ prints the same checks. Thaw hides the menu bar icon by default.
 Untested: the grid picker with real typing and mouse dragging (it was
 driven with synthetic key events), and margins or gaps on real windows.
 
-Tested: 11 Blood tests, check and lint; all 15 hotkeys register; live reload,
+App toggles work: `hyper+s` shows and hides Slack. The other ten were only checked to
+be installed.
+
+Tested: 13 Blood tests, check and lint; all 26 shortcuts register; live reload,
 including keeping the last good config when the file is broken; `--plan` gives
 sensible frames for the Studio's four displays.
 
@@ -51,7 +54,6 @@ what Accessibility access is tied to. Done on the Studio, not on the Mini.
 
 ## Not built yet
 
-- App toggles (hyper+S for Slack and so on), suggested next
 - Overview: a map of all displays and their windows
 - Shortcut cheat sheet (hyper+/) and window hints (hyper+.)
 - The Studio's 2x2 display layout and the hyper+F swap of the two identical WQX

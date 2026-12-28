@@ -55,3 +55,18 @@ default = "3x2"
 "hyper+z" = "undo"
 "hyper+g" = "grid"
 "hyper+r" = "reload"
+
+# Shortcut = app to bring to the front, or to hide when it is already there.
+# Use the app's name in Finder, or its bundle ID.
+[apps]
+"hyper+a" = "Messages"
+"hyper+d" = "Discord"
+"hyper+e" = "Sublime Text"
+"hyper+h" = "dev.herdr.app"
+"hyper+j" = "com.superlogical.rex"
+"hyper+k" = "Zed"
+"hyper+o" = "Obsidian"
+"hyper+s" = "Slack"
+"hyper+t" = "Telegram Desktop"
+"hyper+u" = "us.zoom.xos"
+"hyper+v" = "Vivaldi"
