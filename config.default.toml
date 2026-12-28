@@ -6,7 +6,7 @@
 hyper = "ctrl+alt+cmd"
 
 # Where Bloodsmith's icon is: menu-bar, dock, both or none. With none, open
-# Bloodsmith again to see the setup window.
+# Bloodsmith again to see its window.
 show-in = "menu-bar"
 
 # Colors of everything Bloodsmith shows: blood, blood-light, dracula, or the

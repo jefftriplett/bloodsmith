@@ -1,7 +1,7 @@
 import AppKit
 
 /// Colors for everything Bloodsmith draws. The names match `is_theme` in core/config.blood.
-struct Theme {
+struct Theme: Equatable {
     var background, line, text, quiet, title, section, key: NSColor
     /// Status marks, and text on top of `title`.
     var good, warn, bad, onTitle: NSColor
@@ -45,6 +45,9 @@ struct Theme {
         }
         return theme
     }
+
+    /// Whether controls drawn by macOS should be their dark versions.
+    var isDark: Bool { background.usingColorSpace(.sRGB).map { $0.redComponent * 0.3 + $0.greenComponent * 0.59 + $0.blueComponent * 0.11 < 0.5 } ?? true }
 
     private static func hex(_ rgb: Int) -> NSColor {
         NSColor(srgbRed: CGFloat(rgb >> 16 & 0xFF) / 255, green: CGFloat(rgb >> 8 & 0xFF) / 255, blue: CGFloat(rgb & 0xFF) / 255, alpha: 1)

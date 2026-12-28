@@ -1,0 +1,52 @@
+namespace bloodsmith_core
+
+priv fn edit(text: str, path: str, value: str) -> str {
+    match move try edit_config(text, path, value) {
+        .Ok(new) => new
+        .Err(e) => "refused: ${e.msg}"
+    }
+}
+
+test "a setting changes and the rest of the file stays" {
+    let text = "# Mine\nhyper = \"ctrl+alt\"\ntheme   =  \"blood\"   # was \"dracula\"\n\n[layout]\nmargin = 0   # edges\n             # more\ngap = 0\n\n[grid.displays]\n\"A # B\" = \"6x4\"\n"
+    assert edit(text, "theme", "\"dracula\"") == text.replace("\"blood\"   #", "\"dracula\"   #")
+    assert edit(text, "layout.margin", "{ top = 4, right = 120 }") == text.replace("margin = 0 ", "margin = { top = 4, right = 120 } ")
+    assert edit(text, "layout.gap", "8") == text.replace("gap = 0", "gap = 8")
+}
+
+test "an edge table can become one number" {
+    assert edit("[layout]\nmargin = { top = 1 } # c", "layout.margin", "2") == "[layout]\nmargin = 2 # c"
+}
+
+test "a missing setting is added" {
+    let start = "hyper = \"ctrl\"\n\n# Edges\n[layout]\ngap = 1\n"
+    let top = edit(start, "show-in", "\"dock\"")
+    assert parse_config(std.bytes.of_str(top))?.show_in == "dock"
+    assert top.replace("show-in = \"dock\"\n", "") == start
+    let more = edit(start, "layout.margin", "4")
+    assert parse_config(std.bytes.of_str(more))?.margin.left == 4.0
+    assert more.replace("margin = 4\n", "") == start
+    let section = edit(start, "grid.default", "\"4x2\"")
+    assert parse_config(std.bytes.of_str(section))?.grid.cols == 4
+    assert section.starts_with(start)
+    assert parse_config(std.bytes.of_str(edit("", "layout.gap", "4")))?.gap == 4.0
+}
+
+test "only the named setting changes" {
+    let text = "[grid]\ndefault = \"3x2\"\n[grid.displays]\n\"default\" = \"6x4\"\n"
+    assert edit(text, "grid.default", "\"4x2\"") == text.replace("3x2", "4x2")
+    let tricky = "[commands]\n\"cmd+f1\" = \"\"\"\n[layout]\ngap = 1\n\"\"\"\n[layout]\ngap = 3\n"
+    assert edit(tricky, "layout.gap", "2") == tricky.replace("gap = 3", "gap = 2")
+}
+
+test "windows line endings stay" {
+    let text = "theme = \"blood\"\r\n[layout]\r\ngap = 1\r\n"
+    assert edit(text, "layout.gap", "2") == text.replace("gap = 1", "gap = 2")
+}
+
+test "bad values and broken files are refused" {
+    assert edit("[layout]\ngap = 1", "layout.gap", "900") == "refused: layout.gap must be a number from 0 to 500"
+    assert edit("theme = \"blood\"", "theme", "\"nope\"").starts_with("refused: no theme named")
+    assert edit("theme = \"blood\"", "theme", "\"blood\"\ngap = 1").starts_with("refused: ")
+    assert edit("nope = 1", "layout.gap", "2") == "refused: unknown setting \"nope\""
+}

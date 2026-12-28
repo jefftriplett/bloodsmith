@@ -8,7 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let toast = Toast()
     private let sheet = CheatSheet()
     private let hints = WindowHints()
-    private let setup = SetupWindow()
+    private let window = SettingsWindow()
     private var watcher: ConfigWatcher?
     private var statusItem: NSStatusItem!
     private var config: Config!
@@ -23,11 +23,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
-        // Only seen with a Dock icon, when Bloodsmith is the active app.
+        // Only seen with a Dock icon, when Bloodsmith is the active app. The
+        // shortcuts in it always work in the settings window.
         let appMenu = NSMenu()
         appMenu.delegate = self
+        window.onFix = { [weak self] in self?.fixAccess() }
+        window.onEditConfig = { [weak self] in self?.editConfig() }
+        window.onChange = { [weak self] in self?.apply($0) }
         let bar = NSMenu()
         bar.addItem(withTitle: "Bloodsmith", action: nil, keyEquivalent: "").submenu = appMenu
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        bar.addItem(withTitle: "Edit", action: nil, keyEquivalent: "").submenu = edit
         NSApp.mainMenu = bar
 
         reload()
@@ -44,10 +54,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// Opening the app again shows the setup window, since a menu bar manager
-    /// may be hiding the icon.
+    /// Opening the app again shows the window, since a menu bar manager may be
+    /// hiding the icon.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        DispatchQueue.main.async { [weak self] in self?.showSetup() }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            refreshSetup()
+            show(checks.contains { $0.level == .problem } ? .setup : .settings)
+        }
         return false
     }
 
@@ -64,7 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard NSApp.activationPolicy() != policy else { return }
         NSApp.setActivationPolicy(policy)
         // Leaving the Dock hides the app's windows.
-        if setup.isOpen { DispatchQueue.main.async { [weak self] in self?.setup.bringForward() } }
+        if window.isOpen { DispatchQueue.main.async { [weak self] in self?.window.bringForward() } }
     }
 
     // MARK: Config
@@ -102,9 +116,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func refreshSetup() {
         let now = Setup.checks(configProblem: problem, unavailable: unavailable, missingApps: missingApps)
+        window.update(checks: now, values: SettingsValues(config, isLocked: problem != nil), theme: Theme.of(config))
         guard now != checks else { return }
         checks = now
-        if setup.isOpen { setup.show(now, theme: Theme.of(config)) }
         let broken = now.first { $0.level == .problem }
         let label = broken.map { "Bloodsmith: \($0.title)" } ?? "Bloodsmith"
         statusItem.button?.image = broken == nil ? MenuBarIcon.drop
@@ -114,11 +128,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.dockTile.badgeLabel = broken == nil ? nil : "!"
     }
 
-    @objc private func showSetup() {
+    @objc private func showSetup() { show(.setup) }
+    @objc private func showSettings() { show(.settings) }
+
+    private func show(_ tab: SettingsWindow.Tab) {
         refreshSetup()
-        if setup.isOpen { return setup.bringForward() }
-        setup.onFix = { [weak self] in self?.fixAccess() }
-        setup.show(checks, theme: Theme.of(config))
+        window.show(tab)
+    }
+
+    private func apply(_ change: SettingsChange) {
+        do {
+            if case .startAtLogin(let on) = change { try LoginItem.set(on) }
+            if let (path, value) = change.edit {
+                try Config.change(path, to: value)
+                watcher?.skip()
+                reload()
+            }
+        } catch {
+            toast.show("Not changed: \(error is ConfigError ? "\(error)" : error.localizedDescription)", symbol: "exclamationmark.triangle.fill", seconds: 5)
+        }
+        refreshSetup()
+        // Also puts a refused value back to what it was.
+        window.reset()
     }
 
     private func reloadAndTell() {
@@ -136,10 +167,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func editConfig() {
         let file = Config.userFile
         do {
-            if !FileManager.default.fileExists(atPath: file.path) {
-                try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try FileManager.default.copyItem(at: Config.defaultFile, to: file)
-            }
+            try Config.makeUserFile()
             try Process.run(URL(fileURLWithPath: "/usr/bin/open"), arguments: ["-t", file.path])
         } catch {
             toast.show(error.localizedDescription, symbol: "exclamationmark.triangle.fill", seconds: 6)
@@ -279,6 +307,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(withTitle: "Could not register: " + unavailable.joined(separator: ", "), action: nil, keyEquivalent: "")
         }
         menu.addItem(.separator())
+        add(to: menu, "Settings…", #selector(showSettings)).keyEquivalent = menu === NSApp.mainMenu?.items.first?.submenu ? "," : ""
         add(to: menu, "Check Setup…", #selector(showSetup))
         add(to: menu, "Edit Config…", #selector(editConfig))
         add(to: menu, "Start at Login", #selector(toggleLogin)).state = LoginItem.isOn ? .on : .off

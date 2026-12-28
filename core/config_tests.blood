@@ -121,6 +121,7 @@ test "a custom theme changes some colors of a built-in one" {
     assert c.colors.len() == 2
     assert c.colors[0].name == "title" && c.colors[0].rgb == 0x7AA2F7
     assert c.colors[1].name == "on-title" && c.colors[1].rgb == 0
+    assert c.theme_name == "night"
     let plain = parse_config(std.bytes.of_str("[themes.night]\ntitle = \"#7aa2f7\""))?
     assert plain.theme == "blood" && plain.colors.len() == 0
     let bare = parse_config(std.bytes.of_str("theme = \"night\"\n[themes.night]\ntitle = \"#7aa2f7\""))?
