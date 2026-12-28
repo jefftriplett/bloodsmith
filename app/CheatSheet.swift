@@ -9,10 +9,10 @@ final class CheatSheet {
 
     var isOpen: Bool { panel != nil }
 
-    func open(_ hotkeys: [Config.Hotkey]) {
+    func open(_ hotkeys: [Config.Hotkey], theme: Theme) {
         close()
         guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
-        let view = SheetView(columns: Self.columns(hotkeys), limit: screen.visibleFrame.insetBy(dx: 24, dy: 24).size)
+        let view = SheetView(columns: Self.columns(hotkeys), theme: theme, limit: screen.visibleFrame.insetBy(dx: 24, dy: 24).size)
         view.onClose = { [weak self] in self?.close() }
         let size = view.frame.size, area = screen.visibleFrame
         let new = SheetPanel(contentRect: CGRect(x: (area.midX - size.width / 2).rounded(), y: (area.midY - size.height / 2).rounded(),
@@ -71,13 +71,7 @@ private final class SheetView: NSView {
         var rows: [(mods: String, key: String, label: String)]
     }
 
-    private static let background = NSColor(srgbRed: 0.157, green: 0.165, blue: 0.212, alpha: 1)
-    private static let line = NSColor(srgbRed: 0.267, green: 0.278, blue: 0.353, alpha: 1)
-    private static let foreground = NSColor(srgbRed: 0.973, green: 0.973, blue: 0.949, alpha: 1)
-    private static let quiet = NSColor(srgbRed: 0.62, green: 0.67, blue: 0.82, alpha: 1)
-    private static let cyan = NSColor(srgbRed: 0.545, green: 0.914, blue: 0.992, alpha: 1)
-    private static let pink = NSColor(srgbRed: 1, green: 0.475, blue: 0.776, alpha: 1)
-    private static let purple = NSColor(srgbRed: 0.741, green: 0.576, blue: 0.976, alpha: 1)
+    private let theme: Theme
 
     private let pad: CGFloat = 32, titleHeight: CGFloat = 52, sectionHeight: CGFloat = 34, rowHeight: CGFloat = 34
     private let sectionGap: CGFloat = 16, columnGap: CGFloat = 40, capGap: CGFloat = 14, capPad: CGFloat = 10, footerHeight: CGFloat = 36
@@ -89,14 +83,15 @@ private final class SheetView: NSView {
     private let scale: CGFloat
     var onClose: (() -> Void)?
 
-    init(columns: [[Section]], limit: CGSize) {
+    init(columns: [[Section]], theme: Theme, limit: CGSize) {
+        self.theme = theme
         self.columns = columns
         let rows = columns.flatMap { $0 }.flatMap(\.rows)
-        let cap = ceil(rows.map { Self.cap($0.mods, $0.key).size().width }.max() ?? 0) + capPad * 2
+        let cap = ceil(rows.map { Self.cap($0.mods, $0.key, theme).size().width }.max() ?? 0) + capPad * 2
         capWidth = cap
         let gap = capGap
         columnWidths = columns.map { sections in
-            cap + gap + ceil(sections.flatMap(\.rows).map { Self.label($0.label).size().width }.max() ?? 0)
+            cap + gap + ceil(sections.flatMap(\.rows).map { Self.label($0.label, theme).size().width }.max() ?? 0)
         }
         let sectionHeight = sectionHeight, rowHeight = rowHeight, sectionGap = sectionGap
         let heights = columns.map { sections in
@@ -129,13 +124,13 @@ private final class SheetView: NSView {
         NSAttributedString(string: s, attributes: [.font: font, .foregroundColor: color, .kern: kern])
     }
 
-    private static func cap(_ mods: String, _ key: String) -> NSAttributedString {
-        let out = NSMutableAttributedString(attributedString: text(mods + " ", .monospacedSystemFont(ofSize: 16, weight: .regular), foreground))
-        out.append(text(key, .monospacedSystemFont(ofSize: 16, weight: .bold), pink))
+    private static func cap(_ mods: String, _ key: String, _ theme: Theme) -> NSAttributedString {
+        let out = NSMutableAttributedString(attributedString: text(mods + " ", .monospacedSystemFont(ofSize: 16, weight: .regular), theme.text))
+        out.append(text(key, .monospacedSystemFont(ofSize: 16, weight: .bold), theme.key))
         return out
     }
 
-    private static func label(_ s: String) -> NSAttributedString { text(s, .systemFont(ofSize: 16), foreground) }
+    private static func label(_ s: String, _ theme: Theme) -> NSAttributedString { text(s, .systemFont(ofSize: 16), theme.text) }
 
     override func draw(_ dirtyRect: NSRect) {
         let zoom = NSAffineTransform()
@@ -143,27 +138,27 @@ private final class SheetView: NSView {
         zoom.concat()
 
         let back = NSBezierPath(roundedRect: CGRect(origin: .zero, size: full).insetBy(dx: 0.5, dy: 0.5), xRadius: 16, yRadius: 16)
-        Self.background.setFill()
+        theme.background.setFill()
         back.fill()
-        Self.line.setStroke()
+        theme.line.setStroke()
         back.stroke()
 
-        Self.text("Shortcuts", .systemFont(ofSize: 26, weight: .semibold), Self.purple).draw(at: CGPoint(x: pad, y: pad - 6))
-        let footer = Self.text("Press any key to close", .systemFont(ofSize: 13), Self.quiet)
+        Self.text("Shortcuts", .systemFont(ofSize: 26, weight: .semibold), theme.title).draw(at: CGPoint(x: pad, y: pad - 6))
+        let footer = Self.text("Press any key to close", .systemFont(ofSize: 13), theme.quiet)
         footer.draw(at: CGPoint(x: (full.width - footer.size().width) / 2, y: full.height - pad - footer.size().height + 6))
 
         var x = pad
         for (sections, width) in zip(columns, columnWidths) {
             var y = pad + titleHeight
             for section in sections {
-                Self.text(section.title.uppercased(), .systemFont(ofSize: 12, weight: .semibold), Self.cyan, kern: 1.4)
+                Self.text(section.title.uppercased(), .systemFont(ofSize: 12, weight: .semibold), theme.section, kern: 1.4)
                     .draw(at: CGPoint(x: x, y: y + 8))
                 y += sectionHeight
                 for row in section.rows {
                     let box = CGRect(x: x, y: y + 3, width: capWidth, height: rowHeight - 6)
-                    Self.line.setFill()
+                    theme.line.setFill()
                     NSBezierPath(roundedRect: box, xRadius: 6, yRadius: 6).fill()
-                    let cap = Self.cap(row.mods, row.key), label = Self.label(row.label)
+                    let cap = Self.cap(row.mods, row.key, theme), label = Self.label(row.label, theme)
                     cap.draw(at: CGPoint(x: box.maxX - capPad - cap.size().width, y: box.midY - cap.size().height / 2))
                     label.draw(at: CGPoint(x: box.maxX + capGap, y: box.midY - label.size().height / 2))
                     y += rowHeight

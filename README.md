@@ -52,6 +52,7 @@ menu say what is wrong and the last good config stays in use.
 | Section | Sets |
 | ------- | ---- |
 | `hyper` | What `hyper` means in shortcuts |
+| `theme` | Colors: `blood`, `blood-light` or `dracula` |
 | `[layout]` | Margin at display edges, together or one by one, and gap between windows |
 | `[regions]` | Named places, as fractions of a display |
 | `[grid]` | Picker grid size, by default and per display |

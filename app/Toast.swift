@@ -4,6 +4,7 @@ import AppKit
 /// takes focus or clicks, so the window being worked on stays the focused one.
 final class Toast {
     private var panel: NSPanel?
+    var theme = Theme.named("")
 
     func show(_ text: String, symbol: String, seconds: TimeInterval = 1.2) {
         panel?.orderOut(nil)
@@ -11,19 +12,22 @@ final class Toast {
 
         let icon = NSImageView(image: NSImage(systemSymbolName: symbol, accessibilityDescription: nil) ?? NSImage())
         icon.symbolConfiguration = .init(pointSize: 22, weight: .medium)
+        icon.contentTintColor = theme.key
         icon.setContentHuggingPriority(.required, for: .horizontal)
         let label = NSTextField(wrappingLabelWithString: text)
         label.font = .systemFont(ofSize: 16, weight: .medium)
+        label.textColor = theme.text
         label.isSelectable = false
         label.preferredMaxLayoutWidth = 420
         let row = NSStackView(views: [icon, label])
         row.spacing = 12
         row.edgeInsets = NSEdgeInsets(top: 16, left: 20, bottom: 16, right: 20)
 
-        let back = NSVisualEffectView()
-        back.material = .hudWindow
-        back.state = .active
+        let back = NSView()
         back.wantsLayer = true
+        back.layer?.backgroundColor = theme.background.withAlphaComponent(0.95).cgColor
+        back.layer?.borderColor = theme.line.cgColor
+        back.layer?.borderWidth = 1
         back.layer?.cornerRadius = 14
         back.layer?.masksToBounds = true
         row.translatesAutoresizingMaskIntoConstraints = false

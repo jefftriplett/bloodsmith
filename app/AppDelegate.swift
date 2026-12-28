@@ -59,6 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
+        toast.theme = Theme.named(config.theme)
         picker.close()
         sheet.close()
         hotKeys.unregisterAll()
@@ -143,7 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         sheet.close()
         if hotkey.command == .cheatSheet {
             picker.close()
-            if !sheetWasOpen { sheet.open(config.hotkeys) }
+            if !sheetWasOpen { sheet.open(config.hotkeys, theme: Theme.named(config.theme)) }
             return
         }
         if hotkey.command == .reload { return reloadAndTell() }

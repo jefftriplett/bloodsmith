@@ -78,6 +78,7 @@ struct Config: Codable {
         }
     }
 
+    var theme: String
     var margin: Margin
     var gap: Double
     var grid: Grid

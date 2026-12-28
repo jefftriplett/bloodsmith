@@ -95,6 +95,13 @@ test "anchors and restore are commands" {
     assert problem("[regions]\nanchor-left = { x = 0, y = 0, w = 1, h = 1 }") == "regions.anchor-left: that name is a built-in command"
 }
 
+test "a theme is optional but must exist" {
+    assert parse_config([])?.theme == "blood"
+    assert parse_config(std.bytes.of_str("theme = \"dracula\""))?.theme == "dracula"
+    assert problem("theme = \"drcula\"") == "theme must be \"blood\", \"blood-light\" or \"dracula\""
+    assert problem("theme = 4") == "theme must be \"blood\", \"blood-light\" or \"dracula\""
+}
+
 test "app mistakes are named" {
     assert problem("[apps]\n\"cmd+s\" = 4") == "apps.\"cmd+s\" must name an app"
     assert problem("[apps]\n\"cmd+s\" = \" \"") == "apps.\"cmd+s\" must name an app"

@@ -46,6 +46,7 @@ pub struct Hotkey {
 
 @derive(std.Json)
 pub struct Config {
+    pub theme: str
     pub margin: Margin
     pub gap: f64
     pub grid: Grid
@@ -79,7 +80,7 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
     let doc = toml.parse_bytes(text) catch {
         toml.Error { line, col, msg, .. } => fail BadConfig { msg: "line $line, column $col: $msg" }
     }
-    known_keys(doc, "", ["hyper", "layout", "regions", "grid", "hotkeys", "apps"])?
+    known_keys(doc, "", ["hyper", "theme", "layout", "regions", "grid", "hotkeys", "apps"])?
 
     let hyper: u32 = 0
     if doc.get("hyper") is .Some(v) {
@@ -89,6 +90,14 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
             if bit == 0 { fail BadConfig { msg: "hyper: unknown modifier \"${part.trim()}\"" } }
             hyper = hyper | bit
         }
+    }
+
+    let theme: str = "blood"
+    if doc.get("theme") is .Some(v) {
+        let name: str = ""
+        if v is .Str(spelled) { name = spelled.clone() }
+        if !is_theme(name) { fail BadConfig { msg: "theme must be \"blood\", \"blood-light\" or \"dracula\"" } }
+        theme = name
     }
 
     let margin = Margin { top: 0.0, right: 0.0, bottom: 0.0, left: 0.0 }
@@ -167,7 +176,7 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
             })
         }
     }
-    Config { margin: margin, gap: gap, grid: grid, displays: displays, hotkeys: hotkeys }
+    Config { theme: theme, margin: margin, gap: gap, grid: grid, displays: displays, hotkeys: hotkeys }
 }
 
 /// Where an anchor command sends a window, as `anchor` in lib.blood takes it.
@@ -195,6 +204,9 @@ priv fn unused(hotkeys: Vec<Hotkey>, at: str, keys: str, mods: u32, code: u32) f
         }
     }
 }
+
+/// app/Theme.swift has the colors.
+priv fn is_theme(name: str) -> bool { name == "blood" || name == "blood-light" || name == "dracula" }
 
 /// Commands that are not regions. app/Config.swift has the same list.
 priv fn is_command(name: str) -> bool {
