@@ -51,9 +51,10 @@ sh install.sh --version 0.0.25
 Then `just test` and `just run`. `just run` starts `build/Bloodsmith.app`, so
 quit the copy in `~/Applications` first or both will answer the shortcuts.
 
-Builds are ad hoc signed, so macOS can drop Accessibility access after each
-rebuild. Neither Mac was found to have a signing identity to use. A self-signed
-code signing certificate, named in `BLOODSMITH_IDENTITY`, should fix that; not tried.
+If `just test` says the toml dependency is not cached, run `blood pkg fetch` in `core/`.
+
+Run `just certificate` once per Mac so rebuilds keep the same signature, which is
+what Accessibility access is tied to. Done on the Studio, not on the Mini.
 
 ## Not built yet
 

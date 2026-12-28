@@ -28,8 +28,10 @@ shortcut could not be registered. **Check Setup…** in the menu lists every che
 including whether Hammerspoon or a second copy of Bloodsmith is running.
 `just doctor ~/Applications/Bloodsmith.app` checks an installed copy.
 
-Builds are ad hoc signed, so macOS may drop that access after a rebuild. To avoid
-that, set `BLOODSMITH_IDENTITY` to the name of a code signing certificate.
+Run `just certificate` once on each Mac that builds Bloodsmith. It adds a
+self-signed certificate to the login keychain, and builds use it from then on.
+Without one, builds are ad hoc signed and macOS drops Accessibility access after
+a rebuild. Set `BLOODSMITH_IDENTITY` to use another certificate.
 
 ## Config
 

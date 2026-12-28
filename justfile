@@ -1,8 +1,10 @@
 export PATH := env("HOME") / ".blood/bin:" + env("PATH")
 
 bundle := "build/Bloodsmith.app"
-# "-" is ad hoc signing. macOS then forgets Accessibility access on each rebuild.
-identity := env("BLOODSMITH_IDENTITY", "-")
+certificate := "Bloodsmith Local Signing"
+# Uses the certificate from `just certificate` when this Mac has it. Otherwise "-",
+# ad hoc signing, and macOS forgets Accessibility access on each rebuild.
+identity := env("BLOODSMITH_IDENTITY", `security find-certificate -c "Bloodsmith Local Signing" >/dev/null 2>&1 && echo "Bloodsmith Local Signing" || echo "-"`)
 
 # List the recipes
 default:
@@ -32,6 +34,31 @@ check-config file="config.default.toml": build
 # Print where each hotkey would put a window, without moving anything
 plan: build
     {{ bundle }}/Contents/MacOS/Bloodsmith --plan
+
+# Create a self-signed certificate in the login keychain, so rebuilds keep Accessibility access
+certificate:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if security find-certificate -c {{ quote(certificate) }} >/dev/null 2>&1; then
+        echo "This Mac already has the certificate {{ certificate }}."
+        exit 0
+    fi
+    umask 077
+    dir=$(mktemp -d)
+    trap 'rm -rf "$dir"' EXIT
+    printf '%s\n' '[req]' 'distinguished_name = dn' 'x509_extensions = ext' 'prompt = no' \
+        '[dn]' 'CN = {{ certificate }}' \
+        '[ext]' 'basicConstraints = critical,CA:false' 'keyUsage = critical,digitalSignature' \
+        'extendedKeyUsage = critical,codeSigning' > "$dir/cert.conf"
+    /usr/bin/openssl rand -hex 24 > "$dir/pass"
+    /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -config "$dir/cert.conf" \
+        -keyout "$dir/key.pem" -out "$dir/cert.pem" 2>/dev/null
+    /usr/bin/openssl pkcs12 -export -inkey "$dir/key.pem" -in "$dir/cert.pem" \
+        -name {{ quote(certificate) }} -out "$dir/cert.p12" -passout "file:$dir/pass"
+    # Only codesign may use the key without asking.
+    security import "$dir/cert.p12" -k "$HOME/Library/Keychains/login.keychain-db" \
+        -P "$(cat "$dir/pass")" -T /usr/bin/codesign
+    echo "Created {{ certificate }}. Run: just run"
 
 # Report missing permissions and conflicts. Does not build: a rebuild can drop Accessibility access.
 doctor app=bundle:
