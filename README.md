@@ -40,6 +40,7 @@ just check-config ~/.config/bloodsmith/config.toml
 just deploy HOST    # build, copy to another Mac over ssh, and start it there
 just doctor         # report missing permissions and conflicts
 just plan           # print where each hotkey would put a window; moves nothing
+just selftest       # move a test window through every shortcut and check it
 just icon           # redraw the app icon
 just bump           # move to the next version
 ```
@@ -265,3 +266,4 @@ shows the change.
 | `core/config.blood` | Reads and checks the TOML config |
 | `app/` | The Swift app |
 | `tools/icon.swift` | Draws the app icon |
+| `tools/testwindow.swift` | The window `just selftest` moves |

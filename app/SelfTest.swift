@@ -40,19 +40,32 @@ func printPlan() -> Int32 {
     return 0
 }
 
-/// `Bloodsmith --selftest PID` moves the focused window of one given process
+/// `Bloodsmith --selftest PID` moves a window of one given process
 /// through every hotkey, checks each result, then puts it back.
 func selfTest(pid: pid_t) -> Int32 {
     guard AXIsProcessTrusted() else { print("no Accessibility access"); return 2 }
     guard let config = currentConfig() else { return 1 }
-    guard let window = AXWindow.focused(pid: pid), let start = window.frame else { print("no window"); return 1 }
+    /// Asks every 10 ms, for up to `seconds`, until there is an answer.
+    func wait<T>(_ seconds: Double, for answer: () -> T?) -> T? {
+        let end = Date(timeIntervalSinceNow: seconds)
+        while true {
+            if let found = answer() { return found }
+            if Date() > end { return nil }
+            usleep(10_000)
+        }
+    }
+    // The process may still be starting.
+    guard let window = wait(10, for: { AXWindow.focused(pid: pid) ?? AXWindow.all(pid: pid).first }),
+          let start = window.frame else { print("no window"); return 1 }
     let mover = WindowMover()
     var failures: Int32 = 0
     func check(_ name: String, _ want: CGRect) {
-        usleep(150_000)
+        func fits(_ got: CGRect) -> Bool {
+            abs(got.minX - want.minX) <= 1 && abs(got.minY - want.minY) <= 1
+                && abs(got.width - want.width) <= 1 && abs(got.height - want.height) <= 1
+        }
+        let ok = wait(1, for: { window.frame.flatMap { fits($0) ? true : nil } }) ?? false
         let got = window.frame ?? .null
-        let ok = abs(got.minX - want.minX) <= 1 && abs(got.minY - want.minY) <= 1
-            && abs(got.width - want.width) <= 1 && abs(got.height - want.height) <= 1
         if !ok { failures += 1 }
         print("\(ok ? "ok  " : "FAIL") \(name) got=\(got) want=\(want)")
     }

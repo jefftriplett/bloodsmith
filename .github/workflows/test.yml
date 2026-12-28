@@ -48,3 +48,6 @@ jobs:
 
       - name: Build the app and check the default config
         run: just check-config
+
+      - name: Move a real window
+        run: just selftest
