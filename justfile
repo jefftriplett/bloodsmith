@@ -45,6 +45,17 @@ check-config file="config.default.toml": build
 plan: build
     {{ bundle }}/Contents/MacOS/Bloodsmith --plan
 
+# Move a test window through every shortcut in the default config and check where it lands.
+# The terminal needs Accessibility access.
+selftest: build
+    #!/usr/bin/env bash
+    set -euo pipefail
+    swiftc -swift-version 5 tools/testwindow.swift -o build/testwindow
+    build/testwindow &
+    window=$!
+    trap 'kill "$window" 2>/dev/null || true' EXIT
+    BLOODSMITH_CONFIG=config.default.toml {{ bundle }}/Contents/MacOS/Bloodsmith --selftest "$window"
+
 # Create a self-signed certificate in the login keychain, so rebuilds keep Accessibility access
 certificate:
     #!/usr/bin/env bash
