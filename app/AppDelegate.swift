@@ -156,6 +156,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         case .undo:
             if !mover.undo(on: window) { NSSound.beep() }
+        case .restore:
+            if !mover.restore(window) { NSSound.beep() }
         default:
             if !mover.perform(hotkey, on: window, config: config) { NSSound.beep() }
         }

@@ -23,12 +23,13 @@ and a button to fix Accessibility access. `just doctor ~/Applications/Bloodsmith
 prints the same checks. Thaw hides the menu bar icon by default.
 
 Untested: the grid picker with real typing and mouse dragging (it was
-driven with synthetic key events), and margins or gaps on real windows.
+driven with synthetic key events).
 
 App toggles work: `hyper+s` shows and hides Slack. The other ten were only checked to
 be installed.
 
-Tested: 13 Blood tests, check and lint; all 26 shortcuts register; live reload,
+Tested: 17 Blood tests, check and lint; every window shortcut on a real window, also
+with margins and a gap (`--selftest`); live reload,
 including keeping the last good config when the file is broken; `--plan` gives
 sensible frames for the Studio's four displays.
 

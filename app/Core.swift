@@ -3,9 +3,17 @@ import Foundation
 /// Swift side of the Blood core. Rectangles use top-left global coordinates,
 /// which is what the Accessibility API uses. Regions are fractions of a display.
 enum Core {
-    static func place(_ region: CGRect, on display: CGRect, margin: Double, gap: Double) -> CGRect? {
+    static func place(_ region: CGRect, on display: CGRect, margin: Margin, gap: Double) -> CGRect? {
         var region = bloodsmith_core_Rect(region), display = bloodsmith_core_Rect(display)
-        return result { bloodsmith_place(&region, &display, margin, gap, &$0) }
+        var margin = bloodsmith_core_Margin(margin)
+        return result { bloodsmith_place(&region, &display, &margin, gap, &$0) }
+    }
+
+    /// Move without resizing. See `anchor` in core/lib.blood for x and y.
+    static func anchor(_ window: CGRect, on display: CGRect, margin: Margin, x: Double, y: Double) -> CGRect? {
+        var window = bloodsmith_core_Rect(window), display = bloodsmith_core_Rect(display)
+        var margin = bloodsmith_core_Margin(margin)
+        return result { bloodsmith_anchor(&window, &display, &margin, x, y, &$0) }
     }
 
     static func carry(_ window: CGRect, from: CGRect, to: CGRect) -> CGRect? {
@@ -51,6 +59,12 @@ enum Core {
         if blood_last_trap_code() != 0, let message = blood_last_trap_msg() {
             NSLog("Bloodsmith: core trapped: %@", String(cString: message))
         }
+    }
+}
+
+extension bloodsmith_core_Margin {
+    init(_ m: Margin) {
+        self.init(top: m.top, right: m.right, bottom: m.bottom, left: m.left)
     }
 }
 

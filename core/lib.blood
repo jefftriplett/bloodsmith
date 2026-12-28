@@ -10,6 +10,15 @@ pub struct Rect {
     pub h: f64
 }
 
+/// Points kept free at each edge of a display.
+@repr(C) @derive(Copy, std.Json)
+pub struct Margin {
+    pub top: f64
+    pub right: f64
+    pub bottom: f64
+    pub left: f64
+}
+
 priv fn smaller(a: f64, b: f64) -> f64 { if a < b { a } else { b } }
 
 priv fn larger(a: f64, b: f64) -> f64 { if a > b { a } else { b } }
@@ -37,15 +46,20 @@ pub fn display_for(window: Rect, displays: [Rect]) -> u64 {
     best
 }
 
+/// The part of a display that windows may use.
+priv fn inside(display: Rect, margin: Margin) -> Rect {
+    Rect {
+        x: display.x + margin.left
+        y: display.y + margin.top
+        w: display.w - margin.left - margin.right
+        h: display.h - margin.top - margin.bottom
+    }
+}
+
 /// Fit a region into a display. `margin` is kept free at the display's edges
 /// and `gap` between windows, so each side facing another window gives up half.
-pub fn place(part: Rect, display: Rect, margin: f64, gap: f64) -> Option<Rect> {
-    let area = Rect {
-        x: display.x + margin
-        y: display.y + margin
-        w: display.w - margin * 2.0
-        h: display.h - margin * 2.0
-    }
+pub fn place(part: Rect, display: Rect, margin: Margin, gap: f64) -> Option<Rect> {
+    let area = inside(display, margin)
     // Fractions such as 1/3 + 2/3 can miss 1 by a rounding error.
     let near: f64 = 0.000001
     let half = gap / 2.0
@@ -60,6 +74,20 @@ pub fn place(part: Rect, display: Rect, margin: f64, gap: f64) -> Option<Rect> {
         h: area.h * part.h - top - bottom
     }
     if out.w >= 1.0 && out.h >= 1.0 { .Some(out) } else { .None }
+}
+
+/// Move a window without resizing it. `x` and `y` run from 0, left or top, to
+/// 1, right or bottom. A negative value keeps that coordinate. A window that is
+/// too big for the display lines up with its left or top edge.
+pub fn anchor(window: Rect, display: Rect, margin: Margin, x: f64, y: f64) -> Option<Rect> {
+    let area = inside(display, margin)
+    if !(area.w >= 1.0 && area.h >= 1.0) { return .None }
+    .Some(Rect {
+        x: if x < 0.0 { window.x } else { area.x + larger(0.0, area.w - window.w) * x }
+        y: if y < 0.0 { window.y } else { area.y + larger(0.0, area.h - window.h) * y }
+        w: window.w
+        h: window.h
+    })
 }
 
 /// Move a window between displays, keeping its relative size and position,
@@ -103,8 +131,15 @@ pub fn cells(cols: u32, rows: u32, a: u32, b: u32) -> Option<Rect> {
 // alone. A trap in the static library also returns 0.
 
 @export("bloodsmith_place")
-pub fn place_c(part: Rect, display: Rect, margin: f64, gap: f64, mut out: Rect) -> i32 {
+pub fn place_c(part: Rect, display: Rect, margin: Margin, gap: f64, mut out: Rect) -> i32 {
     let .Some(target) = place(part, display, margin, gap) else { return 0 }
+    out = target
+    1
+}
+
+@export("bloodsmith_anchor")
+pub fn anchor_c(window: Rect, display: Rect, margin: Margin, x: f64, y: f64, mut out: Rect) -> i32 {
+    let .Some(target) = anchor(window, display, margin, x, y) else { return 0 }
     out = target
     1
 }
