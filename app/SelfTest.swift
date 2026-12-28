@@ -64,6 +64,13 @@ func selfTest(pid: pid_t) -> Int32 {
         mover.undo(on: window)
         check("undo \(hotkey.title)", before)
     }
+    // The loop above left `start` as the first frame this mover saw.
+    let moves = config.hotkeys.filter { WindowMover.target($0, window: start, config: config) != nil }
+    for hotkey in moves.prefix(3) { mover.perform(hotkey, on: window, config: config) }
+    if !moves.isEmpty {
+        mover.restore(window)
+        check("restore", start)
+    }
     _ = window.setFrame(start)
     return failures == 0 ? 0 : 1
 }

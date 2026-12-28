@@ -51,6 +51,8 @@ struct AXWindow: Hashable {
 /// so undo also works after maximize, grid and display moves.
 final class WindowMover {
     private var previous: [AXWindow: CGRect] = [:]
+    /// Where each window was before its first move, until it is restored.
+    private var original: [AXWindow: CGRect] = [:]
 
     /// Where a hotkey would put a window, or nil when it does not move windows.
     static func target(_ hotkey: Config.Hotkey, window: CGRect, config: Config) -> CGRect? {
@@ -60,11 +62,13 @@ final class WindowMover {
         switch hotkey.command {
         case .region:
             return Core.place(hotkey.part.rect, on: areas[here], margin: config.margin, gap: config.gap)
+        case .anchor:
+            return Core.anchor(window, on: areas[here], margin: config.margin, x: hotkey.part.x, y: hotkey.part.y)
         case .nextDisplay:
             return Core.carry(window, from: areas[here], to: areas[(here + 1) % areas.count])
         case .previousDisplay:
             return Core.carry(window, from: areas[here], to: areas[(here + areas.count - 1) % areas.count])
-        case .undo, .grid, .reload, .app:
+        case .undo, .restore, .grid, .reload, .app:
             return nil
         }
     }
@@ -79,6 +83,7 @@ final class WindowMover {
     func move(_ window: AXWindow, to target: CGRect) -> Bool {
         guard let now = window.frame else { return false }
         previous[window] = now
+        if original[window] == nil { original[window] = now }
         return window.setFrame(target)
     }
 
@@ -89,10 +94,22 @@ final class WindowMover {
         return move(window, to: back)
     }
 
+    /// Back to where the window was before Bloodsmith first moved it.
+    @discardableResult
+    func restore(_ window: AXWindow) -> Bool {
+        guard let start = original[window], move(window, to: start) else { return false }
+        original[window] = nil
+        return true
+    }
+
     func forget(pid: pid_t) {
-        previous = previous.filter { entry in
-            var owner: pid_t = 0
-            return AXUIElementGetPid(entry.key.element, &owner) == .success && owner != pid
+        func others(_ frames: [AXWindow: CGRect]) -> [AXWindow: CGRect] {
+            frames.filter { entry in
+                var owner: pid_t = 0
+                return AXUIElementGetPid(entry.key.element, &owner) == .success && owner != pid
+            }
         }
+        previous = others(previous)
+        original = others(original)
     }
 }

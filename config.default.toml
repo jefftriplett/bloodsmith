@@ -6,7 +6,8 @@
 hyper = "ctrl+alt+cmd"
 
 [layout]
-margin = 0   # points kept free at the edges of each display
+margin = 0   # points kept free at the edges of each display. For single edges,
+             # such as room for desktop icons: { right = 120 }
 gap = 0      # points between windows
 
 # Places a window can go, as fractions of the display. Add your own and use
@@ -21,6 +22,14 @@ top-right    = { x = 0.5, y = 0,   w = 0.5, h = 0.5 }
 bottom-left  = { x = 0,   y = 0.5, w = 0.5, h = 0.5 }
 bottom-right = { x = 0.5, y = 0.5, w = 0.5, h = 0.5 }
 maximize     = { x = 0,   y = 0,   w = 1,   h = 1 }
+left-third       = { x = 0,      y = 0,      w = 0.3333, h = 1 }
+center-third     = { x = 0.3333, y = 0,      w = 0.3334, h = 1 }
+right-third      = { x = 0.6667, y = 0,      w = 0.3333, h = 1 }
+left-two-thirds  = { x = 0,      y = 0,      w = 0.6667, h = 1 }
+right-two-thirds = { x = 0.3333, y = 0,      w = 0.6667, h = 1 }
+top-third        = { x = 0,      y = 0,      w = 1,      h = 0.3333 }
+middle-third     = { x = 0,      y = 0.3333, w = 1,      h = 0.3334 }
+bottom-third     = { x = 0,      y = 0.6667, w = 1,      h = 0.3333 }
 center       = { x = 0.2, y = 0.2, w = 0.6, h = 0.6 }
 
 # Grids for the picker, columns x rows, up to 10x4.
@@ -37,7 +46,12 @@ default = "3x2"
 "EDIIG0216" = "6x4"
 
 # Shortcut = region name, or one of these commands:
-#   next-display  previous-display  undo  grid  reload
+#   next-display  previous-display  grid  reload
+#   undo      back to the last place; again to return
+#   restore   back to where the window was before Bloodsmith first moved it
+#   anchor-left  anchor-right  anchor-top  anchor-bottom  anchor-center
+#   anchor-top-left  anchor-top-right  anchor-bottom-left  anchor-bottom-right
+#             move to that edge or corner without resizing
 # Modifiers: hyper ctrl alt shift cmd
 [hotkeys]
 "hyper+left" = "left"
@@ -50,9 +64,20 @@ default = "3x2"
 "ctrl+alt+shift+right" = "bottom-right"
 "hyper+m" = "maximize"
 "hyper+c" = "center"
+"hyper+1" = "left-third"
+"hyper+2" = "center-third"
+"hyper+3" = "right-third"
+"hyper+4" = "left-two-thirds"
+"hyper+5" = "right-two-thirds"
+"hyper+shift+left" = "anchor-left"
+"hyper+shift+right" = "anchor-right"
+"hyper+shift+up" = "anchor-top"
+"hyper+shift+down" = "anchor-bottom"
+"hyper+shift+c" = "anchor-center"
 "ctrl+alt+right" = "next-display"
 "ctrl+alt+left" = "previous-display"
 "hyper+z" = "undo"
+"hyper+shift+z" = "restore"
 "hyper+g" = "grid"
 "hyper+r" = "reload"
 

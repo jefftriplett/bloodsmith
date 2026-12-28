@@ -36,16 +36,17 @@ pub struct Hotkey {
     pub mods: u32
     /// macOS virtual key code.
     pub code: u32
-    /// A built-in command, `region` or `app`.
+    /// A built-in command, `region`, `anchor` or `app`.
     pub command: str
     /// The region's or app's name, or the command again.
     pub title: str
+    /// For an anchor, x and y say where to go and -1 keeps that coordinate.
     pub part: Region
 }
 
 @derive(std.Json)
 pub struct Config {
-    pub margin: f64
+    pub margin: Margin
     pub gap: f64
     pub grid: Grid
     pub displays: Vec<DisplayGrid>
@@ -90,12 +91,12 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
         }
     }
 
-    let margin: f64 = 0.0
+    let margin = Margin { top: 0.0, right: 0.0, bottom: 0.0, left: 0.0 }
     let gap: f64 = 0.0
     if doc.get("layout") is .Some(layout) {
         known_keys(layout, "layout", ["margin", "gap"])?
-        margin = points(layout, "margin")?
-        gap = points(layout, "gap")?
+        margin = margin_of(layout)?
+        gap = points(layout, "layout", "gap")?
     }
 
     let grid = Grid { cols: 3, rows: 2 }
@@ -114,7 +115,7 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
     let regions: Map<str, Region> = Map.new()
     if doc.get("regions") is .Some(list) {
         for e in entries(list, "regions")? {
-            if is_command(e.key) { fail BadConfig { msg: "regions.${e.key}: that name is a built-in command" } }
+            if is_command(e.key) || anchor_of(e.key).is_some() { fail BadConfig { msg: "regions.${e.key}: that name is a built-in command" } }
             regions.insert(e.key.clone(), region_of(e.value, "regions.${e.key}")?)
         }
     }
@@ -129,7 +130,10 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
             unused(hotkeys, "hotkeys", e.key, mods, code)?
             let part = Region { x: 0.0, y: 0.0, w: 1.0, h: 1.0 }
             let command = action.clone()
-            if !is_command(action) {
+            if anchor_of(action) is .Some(to) {
+                part = to
+                command = "anchor"
+            } else if !is_command(action) {
                 let .Some(found) = regions.lookup(action) else {
                     fail BadConfig { msg: "hotkeys.\"${e.key}\": no region or command named \"$action\"" }
                 }
@@ -166,6 +170,23 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
     Config { margin: margin, gap: gap, grid: grid, displays: displays, hotkeys: hotkeys }
 }
 
+/// Where an anchor command sends a window, as `anchor` in lib.blood takes it.
+priv fn anchor_of(name: str) -> Option<Region> {
+    let (x, y): (f64, f64) = match name {
+        "anchor-left" => (0.0, -1.0)
+        "anchor-right" => (1.0, -1.0)
+        "anchor-top" => (-1.0, 0.0)
+        "anchor-bottom" => (-1.0, 1.0)
+        "anchor-top-left" => (0.0, 0.0)
+        "anchor-top-right" => (1.0, 0.0)
+        "anchor-bottom-left" => (0.0, 1.0)
+        "anchor-bottom-right" => (1.0, 1.0)
+        "anchor-center" => (0.5, 0.5)
+        _ => return .None
+    }
+    .Some(Region { x: x, y: y, w: 1.0, h: 1.0 })
+}
+
 /// Refuse a shortcut that an earlier entry already has.
 priv fn unused(hotkeys: Vec<Hotkey>, at: str, keys: str, mods: u32, code: u32) fails { BadConfig } {
     for other in hotkeys {
@@ -177,7 +198,7 @@ priv fn unused(hotkeys: Vec<Hotkey>, at: str, keys: str, mods: u32, code: u32) f
 
 /// Commands that are not regions. app/Config.swift has the same list.
 priv fn is_command(name: str) -> bool {
-    name == "next-display" || name == "previous-display" || name == "undo" || name == "grid" || name == "reload"
+    name == "next-display" || name == "previous-display" || name == "undo" || name == "restore" || name == "grid" || name == "reload"
 }
 
 priv fn entries(v: toml.Value, at: str) -> Vec<toml.Entry> fails { BadConfig } {
@@ -209,12 +230,29 @@ priv fn number(v: toml.Value) -> Option<f64> {
     }
 }
 
-priv fn points(layout: toml.Value, name: str) -> f64 fails { BadConfig } {
+/// One number for every edge, or a table naming some of them.
+priv fn margin_of(layout: toml.Value) -> Margin fails { BadConfig } {
+    if layout.get("margin") is .Some(v) {
+        if v is .Table(_) {
+            known_keys(v, "layout.margin", ["top", "right", "bottom", "left"])?
+            return Margin {
+                top: points(v, "layout.margin", "top")?
+                right: points(v, "layout.margin", "right")?
+                bottom: points(v, "layout.margin", "bottom")?
+                left: points(v, "layout.margin", "left")?
+            }
+        }
+    }
+    let all = points(layout, "layout", "margin")?
+    Margin { top: all, right: all, bottom: all, left: all }
+}
+
+priv fn points(layout: toml.Value, at: str, name: str) -> f64 fails { BadConfig } {
     let .Some(v) = layout.get(name) else { return 0.0 }
     if number(v) is .Some(n) {
         if n >= 0.0 && n <= 500.0 { return n }
     }
-    fail BadConfig { msg: "layout.$name must be a number from 0 to 500" }
+    fail BadConfig { msg: "$at.$name must be a number from 0 to 500" }
 }
 
 priv fn region_of(v: toml.Value, at: str) -> Region fails { BadConfig } {

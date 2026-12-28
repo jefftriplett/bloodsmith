@@ -6,6 +6,8 @@ priv fn same(got: Option<Rect>, x: f64, y: f64, w: f64, h: f64) -> bool {
 
 priv fn rect(x: f64, y: f64, w: f64, h: f64) -> Rect { Rect { x: x, y: y, w: w, h: h } }
 
+priv fn even(m: f64) -> Margin { Margin { top: m, right: m, bottom: m, left: m } }
+
 /// Like the Studio: displays left of and above the origin.
 priv fn studio() -> Vec<Rect> {
     let out: Vec<Rect> = []
@@ -17,19 +19,37 @@ priv fn studio() -> Vec<Rect> {
 
 test "a region fills its part of the display" {
     let d = rect(-2048.0, -1280.0, 2048.0, 1280.0)
-    assert same(place(rect(0.0, 0.0, 1.0, 1.0), d, 0.0, 0.0), -2048.0, -1280.0, 2048.0, 1280.0)
-    assert same(place(rect(0.5, 0.0, 0.5, 1.0), d, 0.0, 0.0), -1024.0, -1280.0, 1024.0, 1280.0)
-    assert same(place(rect(0.0, 0.5, 0.5, 0.5), d, 0.0, 0.0), -2048.0, -640.0, 1024.0, 640.0)
+    assert same(place(rect(0.0, 0.0, 1.0, 1.0), d, even(0.0), 0.0), -2048.0, -1280.0, 2048.0, 1280.0)
+    assert same(place(rect(0.5, 0.0, 0.5, 1.0), d, even(0.0), 0.0), -1024.0, -1280.0, 1024.0, 1280.0)
+    assert same(place(rect(0.0, 0.5, 0.5, 0.5), d, even(0.0), 0.0), -2048.0, -640.0, 1024.0, 640.0)
 }
 
 test "two halves leave one gap between them and a margin around them" {
     let d = rect(0.0, 0.0, 1020.0, 520.0)
-    assert same(place(rect(0.0, 0.0, 0.5, 1.0), d, 10.0, 8.0), 10.0, 10.0, 496.0, 500.0)
-    assert same(place(rect(0.5, 0.0, 0.5, 1.0), d, 10.0, 8.0), 514.0, 10.0, 496.0, 500.0)
+    assert same(place(rect(0.0, 0.0, 0.5, 1.0), d, even(10.0), 8.0), 10.0, 10.0, 496.0, 500.0)
+    assert same(place(rect(0.5, 0.0, 0.5, 1.0), d, even(10.0), 8.0), 514.0, 10.0, 496.0, 500.0)
 }
 
 test "a margin too big for the display gives no plan" {
-    assert place(rect(0.0, 0.0, 1.0, 1.0), rect(0.0, 0.0, 800.0, 600.0), 400.0, 0.0).is_none()
+    assert place(rect(0.0, 0.0, 1.0, 1.0), rect(0.0, 0.0, 800.0, 600.0), even(400.0), 0.0).is_none()
+}
+
+test "each edge can have its own margin" {
+    let m = Margin { top: 10.0, right: 120.0, bottom: 20.0, left: 0.0 }
+    let d = rect(100.0, 0.0, 1120.0, 630.0)
+    assert same(place(rect(0.0, 0.0, 1.0, 1.0), d, m, 0.0), 100.0, 10.0, 1000.0, 600.0)
+    assert same(place(rect(0.5, 0.0, 0.5, 1.0), d, m, 0.0), 600.0, 10.0, 500.0, 600.0)
+}
+
+test "an anchor moves a window without resizing it" {
+    let d = rect(-2048.0, -1280.0, 2048.0, 1280.0)
+    let w = rect(-1000.0, -900.0, 800.0, 600.0)
+    assert same(anchor(w, d, even(0.0), 0.0, -1.0), -2048.0, -900.0, 800.0, 600.0)
+    assert same(anchor(w, d, even(10.0), 1.0, 1.0), -810.0, -610.0, 800.0, 600.0)
+    assert same(anchor(w, d, even(0.0), 0.5, 0.5), -1424.0, -940.0, 800.0, 600.0)
+    // Too wide: line up on the left instead of hanging off it.
+    assert same(anchor(rect(0.0, -900.0, 3000.0, 600.0), d, even(0.0), 1.0, -1.0), -2048.0, -900.0, 3000.0, 600.0)
+    assert anchor(w, d, even(1000.0), 0.0, 0.0).is_none()
 }
 
 test "a window across two displays belongs to the one holding most of it" {

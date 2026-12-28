@@ -6,9 +6,14 @@ struct Grid: Codable, Equatable {
     var rows: Int
 }
 
+/// Points kept free at each edge of a display.
+struct Margin: Codable {
+    var top, right, bottom, left: Double
+}
+
 /// What a shortcut does. The names match `is_command` in core/config.blood.
 enum Command: String, Codable {
-    case region, undo, grid, reload, app
+    case region, anchor, undo, restore, grid, reload, app
     case nextDisplay = "next-display"
     case previousDisplay = "previous-display"
 }
@@ -46,7 +51,7 @@ struct Config: Codable {
         }
     }
 
-    var margin: Double
+    var margin: Margin
     var gap: Double
     var grid: Grid
     var displays: [DisplayGrid]

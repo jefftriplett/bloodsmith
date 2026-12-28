@@ -24,7 +24,7 @@ default = "6x4"
 "Ctrl + Alt + Right" = "next-display"
 "f5" = "grid"
 """))?
-    assert c.margin == 4.0
+    assert c.margin.top == 4.0 && c.margin.left == 4.0
     assert c.gap == 8.5
     assert c.grid.cols == 6 && c.grid.rows == 4
     assert c.displays[0].name == "WQX DP (1)"
@@ -74,6 +74,23 @@ hyper = "ctrl+alt+cmd"
     assert c.hotkeys[1].title == "Slack"
     assert c.hotkeys[1].code == 1
     assert c.hotkeys[2].title == "us.zoom.xos"
+}
+
+test "margins can differ by edge" {
+    let c = parse_config(std.bytes.of_str("[layout]\nmargin = { right = 120, top = 4 }"))?
+    assert c.margin.right == 120.0 && c.margin.top == 4.0
+    assert c.margin.left == 0.0 && c.margin.bottom == 0.0
+    assert problem("[layout]\nmargin = { rigth = 4 }") == "unknown setting \"layout.margin.rigth\""
+    assert problem("[layout]\nmargin = { right = -4 }") == "layout.margin.right must be a number from 0 to 500"
+    assert problem("[layout]\nmargin = \"4\"") == "layout.margin must be a number from 0 to 500"
+}
+
+test "anchors and restore are commands" {
+    let c = parse_config(std.bytes.of_str("[hotkeys]\n\"cmd+left\" = \"anchor-left\"\n\"cmd+z\" = \"restore\""))?
+    assert c.hotkeys[0].command == "anchor"
+    assert c.hotkeys[0].part.x == 0.0 && c.hotkeys[0].part.y == -1.0
+    assert c.hotkeys[1].command == "restore"
+    assert problem("[regions]\nanchor-left = { x = 0, y = 0, w = 1, h = 1 }") == "regions.anchor-left: that name is a built-in command"
 }
 
 test "app mistakes are named" {
