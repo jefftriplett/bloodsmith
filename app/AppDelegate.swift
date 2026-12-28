@@ -139,7 +139,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         hints.close()
         if hotkey.command == .cheatSheet {
             picker.close()
-            if !sheetWasOpen { sheet.open(config.hotkeys, theme: Theme.named(config.theme)) }
+            if !sheetWasOpen { sheet.open(config) }
             return
         }
         if hotkey.command == .reload { return reloadAndTell() }

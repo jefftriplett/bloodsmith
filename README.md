@@ -74,13 +74,13 @@ menu say what is wrong and the last good config stays in use.
 
 `blood` is the default. `blood-light` and `dracula` are the other two.
 
-![The cheat sheet in the blood, blood-light and dracula themes](https://github.com/user-attachments/assets/23610834-9816-4044-b8c4-c5c7539efb69)
+![The cheat sheet in the blood, blood-light and dracula themes](https://github.com/user-attachments/assets/935c99c8-c9b3-4d23-a915-50cd48da9fba)
 
 ## Shortcuts
 
-`hyper+/` shows every shortcut in your config. Any key or click closes it.
+`hyper+/` shows every shortcut in your config, and what `hyper` stands for. Any key or click closes it.
 
-![The cheat sheet, listing shortcuts under Resize, Move, Apps and Bloodsmith](https://github.com/user-attachments/assets/7f237694-012a-4282-95ab-943f85de69e3)
+![The cheat sheet, listing shortcuts under Resize, Move, Apps and Bloodsmith](https://github.com/user-attachments/assets/028775e9-0aa1-45ef-a3b9-86a70042d975)
 
 ## Coming from SizeUp
 
