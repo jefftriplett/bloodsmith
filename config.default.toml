@@ -5,7 +5,8 @@
 # quit it first. With both running, each key press does both things.
 hyper = "ctrl+alt+cmd"
 
-# Colors of everything Bloodsmith shows: blood, blood-light or dracula
+# Colors of everything Bloodsmith shows: blood, blood-light, dracula, or the
+# name of your own theme from a [themes.NAME] section. The README lists the colors.
 theme = "blood"
 
 [layout]

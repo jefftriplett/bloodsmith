@@ -100,8 +100,28 @@ test "anchors and restore are commands" {
 test "a theme is optional but must exist" {
     assert parse_config([])?.theme == "blood"
     assert parse_config(std.bytes.of_str("theme = \"dracula\""))?.theme == "dracula"
-    assert problem("theme = \"drcula\"") == "theme must be \"blood\", \"blood-light\" or \"dracula\""
-    assert problem("theme = 4") == "theme must be \"blood\", \"blood-light\" or \"dracula\""
+    assert problem("theme = \"drcula\"") == "no theme named \"drcula\". Use blood, blood-light, dracula or one from [themes]"
+    assert problem("theme = 4") == "theme must be the name of a theme"
+}
+
+test "a custom theme changes some colors of a built-in one" {
+    let c = parse_config(std.bytes.of_str("theme = \"night\"\n[themes.night]\nbase = \"dracula\"\ntitle = \"#7aA2f7\"\non-title = \"#000000\"\n[themes.other]\nkey = \"#ffffff\""))?
+    assert c.theme == "dracula"
+    assert c.colors.len() == 2
+    assert c.colors[0].name == "title" && c.colors[0].rgb == 0x7AA2F7
+    assert c.colors[1].name == "on-title" && c.colors[1].rgb == 0
+    let plain = parse_config(std.bytes.of_str("[themes.night]\ntitle = \"#7aa2f7\""))?
+    assert plain.theme == "blood" && plain.colors.len() == 0
+    let bare = parse_config(std.bytes.of_str("theme = \"night\"\n[themes.night]\ntitle = \"#7aa2f7\""))?
+    assert bare.theme == "blood" && bare.colors.len() == 1
+}
+
+test "theme mistakes are named" {
+    assert problem("[themes.night]\ntitel = \"#7aa2f7\"") == "unknown setting \"themes.night.titel\""
+    assert problem("[themes.night]\ntitle = \"7aa2f7\"") == "themes.night.title must be a color such as \"#e5383b\""
+    assert problem("[themes.night]\ntitle = \"#7aa2g7\"") == "themes.night.title must be a color such as \"#e5383b\""
+    assert problem("[themes.night]\nbase = \"day\"") == "themes.night.base must be blood, blood-light or dracula"
+    assert problem("[themes.blood]\ntitle = \"#7aa2f7\"") == "themes.blood: that name is a built-in theme"
 }
 
 test "grids can go by resolution" {

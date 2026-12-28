@@ -23,6 +23,29 @@ struct Theme {
         }
     }
 
+    /// The built-in theme with a custom theme's colors on top.
+    static func of(_ config: Config) -> Theme {
+        var theme = named(config.theme)
+        for color in config.colors {
+            let new = hex(color.rgb)
+            switch color.name {
+            case "background": theme.background = new
+            case "line": theme.line = new
+            case "text": theme.text = new
+            case "quiet": theme.quiet = new
+            case "title": theme.title = new
+            case "on-title": theme.onTitle = new
+            case "section": theme.section = new
+            case "key": theme.key = new
+            case "good": theme.good = new
+            case "warn": theme.warn = new
+            case "bad": theme.bad = new
+            default: break
+            }
+        }
+        return theme
+    }
+
     private static func hex(_ rgb: Int) -> NSColor {
         NSColor(srgbRed: CGFloat(rgb >> 16 & 0xFF) / 255, green: CGFloat(rgb >> 8 & 0xFF) / 255, blue: CGFloat(rgb & 0xFF) / 255, alpha: 1)
     }

@@ -181,7 +181,7 @@ private final class GridView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        let theme = Theme.named(config.theme)
+        let theme = Theme.of(config)
         let chosen = first.flatMap { a in Core.cells(grid, a, last ?? a) }
 
         for (cell, frame) in frames.enumerated() where frame != .zero {
