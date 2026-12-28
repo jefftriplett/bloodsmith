@@ -2,6 +2,9 @@ import AppKit
 
 let arguments = CommandLine.arguments
 if arguments.contains("--doctor") { exit(doctor()) }
+if let i = arguments.firstIndex(of: "--start-at-login") {
+    exit(startAtLogin(i + 1 < arguments.count ? arguments[i + 1] : "status"))
+}
 if arguments.contains("--plan") { exit(printPlan()) }
 if let i = arguments.firstIndex(of: "--check"), i + 1 < arguments.count {
     exit(checkConfig(URL(fileURLWithPath: arguments[i + 1])))

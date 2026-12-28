@@ -122,6 +122,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    @objc private func toggleLogin() {
+        do {
+            try LoginItem.set(!LoginItem.isOn)
+            toast.show("Start at login: \(LoginItem.state)", symbol: "power", seconds: 2)
+        } catch {
+            NSAlert(error: error).runModal()
+        }
+    }
+
     // MARK: Commands
 
     private func run(_ hotkey: Config.Hotkey) {
@@ -200,6 +209,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         add(to: menu, "Check Setup…", #selector(showSetup))
         add(to: menu, "Edit Config…", #selector(editConfig))
+        add(to: menu, "Start at Login", #selector(toggleLogin)).state = LoginItem.isOn ? .on : .off
         menu.addItem(withTitle: "Quit Bloodsmith", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
     }
 
