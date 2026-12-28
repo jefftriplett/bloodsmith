@@ -50,7 +50,9 @@ icon is a warning triangle while access is off, the config has a mistake, or a
 shortcut could not be registered. **Check Setup…** in the menu lists every check,
 including whether Hammerspoon or a second copy of Bloodsmith is running.
 Opening Bloodsmith while it is running shows the same list, which helps when a
-menu bar manager hides the icon.
+menu bar manager hides the icon or `show-in` is `"none"`. With a Dock icon,
+clicking it does the same, right-clicking it shows the menu, and a problem adds
+a `!` badge.
 `just doctor ~/Applications/Bloodsmith.app` checks an installed copy.
 
 ![The setup window with Accessibility access off and a button to fix it](https://github.com/user-attachments/assets/002d8161-3440-4a2f-8278-b5d48d9751e4)
@@ -74,6 +76,7 @@ menu say what is wrong and the last good config stays in use.
 | Section | Sets |
 | ------- | ---- |
 | `hyper` | What `hyper` means in shortcuts |
+| `show-in` | Where the icon is: `menu-bar` (the default), `dock`, `both` or `none` |
 | `theme` | Colors of everything Bloodsmith shows. See [Themes](#themes) |
 | `[themes.NAME]` | [Your own theme](#your-own-theme) |
 | `[layout]` | Margin at display edges, together or one by one, and gap between windows |

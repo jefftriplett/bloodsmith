@@ -26,6 +26,14 @@ enum Section: String {
     case resize = "Resize", move = "Move", apps = "Apps", commands = "Commands", bloodsmith = "Bloodsmith"
 }
 
+/// Where Bloodsmith's icon is.
+enum IconPlace: String, Codable {
+    case menuBar = "menu-bar", dock, both, none
+
+    var inMenuBar: Bool { self == .menuBar || self == .both }
+    var inDock: Bool { self == .dock || self == .both }
+}
+
 /// A checked config, as the Blood core hands it over.
 struct Config: Codable {
     struct DisplayGrid: Codable {
@@ -117,6 +125,7 @@ struct Config: Codable {
 
     /// The same bits as a hotkey's `mods`, or 0 when it is not set.
     var hyper: Int
+    var show_in: IconPlace
     /// A built-in theme, and the colors a custom theme changes. See `Theme.of`.
     var theme: String
     var colors: [Color]

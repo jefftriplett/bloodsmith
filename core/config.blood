@@ -72,6 +72,8 @@ pub struct Color {
 pub struct Config {
     /// Modifier bits, or 0 when hyper is not set.
     pub hyper: u32
+    /// Where the app's icon is: `menu-bar`, `dock`, `both` or `none`.
+    pub show_in: str
     /// A built-in theme, and the colors that differ from it.
     pub theme: str
     pub colors: Vec<Color>
@@ -109,7 +111,7 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
     let doc = toml.parse_bytes(text) catch {
         toml.Error { line, col, msg, .. } => fail BadConfig { msg: "line $line, column $col: $msg" }
     }
-    known_keys(doc, "", ["hyper", "theme", "themes", "layout", "regions", "grid", "hotkeys", "apps", "commands"])?
+    known_keys(doc, "", ["hyper", "show-in", "theme", "themes", "layout", "regions", "grid", "hotkeys", "apps", "commands"])?
 
     let hyper: u32 = 0
     if doc.get("hyper") is .Some(v) {
@@ -121,6 +123,15 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
         }
     }
 
+    let show_in: str = "menu-bar"
+    if doc.get("show-in") is .Some(v) {
+        let place: str = ""
+        if v is .Str(spelled) { place = spelled.clone() }
+        if place != "menu-bar" && place != "dock" && place != "both" && place != "none" {
+            fail BadConfig { msg: "show-in must be \"menu-bar\", \"dock\", \"both\" or \"none\"" }
+        }
+        show_in = place
+    }
     let theme: str = "blood"
     if doc.get("theme") is .Some(v) {
         let name: str = ""
@@ -253,7 +264,7 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
             })
         }
     }
-    Config { hyper: hyper, theme: base, colors: colors, margin: margin, gap: gap, grid: grid, resolutions: resolutions, displays: displays, hotkeys: hotkeys }
+    Config { hyper: hyper, show_in: show_in, theme: base, colors: colors, margin: margin, gap: gap, grid: grid, resolutions: resolutions, displays: displays, hotkeys: hotkeys }
 }
 
 /// Where an anchor command sends a window, as `anchor` in lib.blood takes it.
