@@ -5,11 +5,12 @@ import AppKit
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 let area = NSScreen.screens[0].visibleFrame
-let window = NSWindow(contentRect: CGRect(x: area.minX + 100, y: area.maxY - 500, width: 600, height: 400),
+let sizes = CommandLine.arguments.dropFirst().compactMap(Double.init)
+let size = sizes.count == 2 ? CGSize(width: sizes[0], height: sizes[1]) : CGSize(width: 600, height: 400)
+let window = NSWindow(contentRect: CGRect(x: area.minX + 100, y: area.maxY - 100 - size.height, width: size.width, height: size.height),
                       styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
 window.title = "Bloodsmith test window"
-let sizes = CommandLine.arguments.dropFirst().compactMap(Double.init)
-if sizes.count == 2 { window.contentMinSize = CGSize(width: sizes[0], height: sizes[1]) }
+if sizes.count == 2 { window.contentMinSize = size }
 window.isReleasedWhenClosed = false
 window.orderFrontRegardless()
 // In case the test never gets to stop it.
