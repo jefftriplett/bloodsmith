@@ -14,7 +14,8 @@ and the grid picker.
 ## Use
 
 ```shell
-just run            # build and start
+just install        # build, copy to ~/Applications, and start it there
+just run            # build and start from build/, for development
 just test           # check, lint and test the Blood core
 just check-config ~/.config/bloodsmith/config.toml
 just deploy HOST    # build, copy to another Mac over ssh, and start it there
@@ -36,6 +37,9 @@ Run `just certificate` once on each Mac that builds Bloodsmith. It adds a
 self-signed certificate to the login keychain, and builds use it from then on.
 Without one, builds are ad hoc signed and macOS drops Accessibility access after
 a rebuild. Set `BLOODSMITH_IDENTITY` to use another certificate.
+
+Choose **Start at Login** in the menu of the installed copy to start it when you
+log in.
 
 ## Config
 

@@ -6,40 +6,33 @@ Work moved from the Mini to the Studio. See [README.md](README.md) for use and l
 
 - Goal: replace the window parts of Hammerspoon. The old config is in the
   dotfiles repo at `home/.hammerspoon/` and has not been changed.
-- Bloodsmith is installed at `~/Applications/Bloodsmith.app` on the Studio and
-  was running there at handoff. It was copied from the Mini with `just deploy`.
+- Bloodsmith runs on the Studio from `~/Applications/Bloodsmith.app` and starts at
+  login. `just install` rebuilds and replaces it.
 - Shortcuts match Hammerspoon's: hyper is ctrl+alt+cmd. Hammerspoon was not
   running on the Studio. It still runs on the Mini, where Bloodsmith is stopped.
-- There is no `~/.config/bloodsmith/config.toml` yet, so the bundled
-  `config.default.toml` is in use. **Edit Config…** in the menu creates one.
+- The Studio has its own `~/.config/bloodsmith/config.toml`, so changes to
+  `config.default.toml` do not reach it. Add new settings to both.
 
-## Not working or not proven
+## What is proven
 
-**No real window move has been seen yet.** The user reported it was not
-working; at that point it was only running on the Mini, whose screen was locked.
-It has not been tried on the Studio.
+Moving real windows works on the Studio, confirmed by the user on 2026-12-28.
+Accessibility access stays on across rebuilds signed with the local certificate.
 
-1. Click a window and press ctrl+alt+cmd+left.
-2. Allow Bloodsmith in System Settings > Privacy & Security > Accessibility
-   when asked, then press it again. **Allow Accessibility Access…** in the
-   hammer menu also asks. That item disappears once access is on.
-3. A beep means no focused window was found, the move was refused, or there was
-   nothing to undo.
-4. For a scripted check, run the app binary with `--selftest PID` from a
-   terminal that has Accessibility access. It moves that process's focused
-   window through every shortcut and puts it back.
+If shortcuts stop working, open Bloodsmith again. That shows every setup check
+and a button to fix Accessibility access. `just doctor ~/Applications/Bloodsmith.app`
+prints the same checks. Thaw hides the menu bar icon by default.
 
-Also untested: the grid picker with real typing and mouse dragging (it was
+Untested: the grid picker with real typing and mouse dragging (it was
 driven with synthetic key events), and margins or gaps on real windows.
 
 Tested: 11 Blood tests, check and lint; all 15 hotkeys register; live reload,
 including keeping the last good config when the file is broken; `--plan` gives
 sensible frames for the Studio's four displays.
 
-## Setting up the Studio to build
+## Setting up a Mac to build
 
 The installed app runs without Blood. Building needs Blood 0.0.25 in `~/.blood`,
-which was not on the Studio at handoff. The installer was read before use on the
+now installed on both Macs. The installer was read before use on the
 Mini (SHA-256 `274a4dcb8b763c0f565110f77aa764f26b1d46dd071cbed569ecf195ede8adb3`):
 
 ```shell
@@ -48,8 +41,8 @@ shasum -a 256 install.sh
 sh install.sh --version 0.0.25
 ```
 
-Then `just test` and `just run`. `just run` starts `build/Bloodsmith.app`, so
-quit the copy in `~/Applications` first or both will answer the shortcuts.
+Then `just test` and `just run`. `just run` and `just install` quit any running
+copy first, so two copies never answer the same shortcuts.
 
 If `just test` says the toml dependency is not cached, run `blood pkg fetch` in `core/`.
 
@@ -63,7 +56,6 @@ what Accessibility access is tied to. Done on the Studio, not on the Mini.
 - Shortcut cheat sheet (hyper+/) and window hints (hyper+.)
 - The Studio's 2x2 display layout and the hyper+F swap of the two identical WQX
   panels, from `display_grid.lua`. It should only run on the Studio.
-- Start at login
 
 ## Good to know
 

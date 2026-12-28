@@ -72,9 +72,22 @@ doctor app=bundle:
     cat "$out"
     grep -q '^app: ' "$out" && ! grep -q '^PROBLEM' "$out"
 
-# Build and start the app
-run: build
+# Quit any running copy
+quit:
+    #!/usr/bin/env bash
+    pkill -x Bloodsmith || exit 0
+    for _ in {1..40}; do pgrep -x Bloodsmith >/dev/null || exit 0; sleep 0.1; done
+    echo "Bloodsmith did not quit"; exit 1
+
+# Build and start the app from build/, in place of any running copy
+run: build quit
     open {{ bundle }}
+
+# Build, copy to ~/Applications, and start it there
+install: build quit
+    mkdir -p ~/Applications
+    rsync -a --delete {{ bundle }}/ ~/Applications/Bloodsmith.app/
+    open ~/Applications/Bloodsmith.app
 
 # Build, copy to ~/Applications on another Mac over ssh, and start it there
 deploy host: build
