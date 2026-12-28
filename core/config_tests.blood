@@ -140,6 +140,17 @@ test "grids can go by resolution" {
     assert problem("[grid.resolutions]\n\"1920x1080\" = \"3x2\"\n\"1920 x 1080\" = \"6x4\"") == "grid.resolutions: \"1920 x 1080\" is there twice"
 }
 
+test "shortcuts can run commands" {
+    let c = parse_config(std.bytes.of_str("[commands]\n\"cmd+f1\" = \"date\"\n\"cmd+f2\" = { name = \"Lights\", run = \"~/bin/lights on\" }"))?
+    assert c.hotkeys.len() == 2
+    assert c.hotkeys[0].command == "shell" && c.hotkeys[0].title == "date" && c.hotkeys[0].run == "date"
+    assert c.hotkeys[1].title == "Lights" && c.hotkeys[1].run == "~/bin/lights on"
+    assert problem("[commands]\n\"cmd+f1\" = 4") == "commands.\"cmd+f1\" must have a command to run"
+    assert problem("[commands]\n\"cmd+f1\" = { name = \"Lights\" }") == "commands.\"cmd+f1\" must have a command to run"
+    assert problem("[commands]\n\"cmd+f1\" = { nmae = \"Lights\", run = \"date\" }") == "unknown setting \"commands.\"cmd+f1\".nmae\""
+    assert problem("[apps]\n\"cmd+f1\" = \"Slack\"\n[commands]\n\"cmd+f1\" = \"date\"") == "commands: \"cmd+f1\" and \"cmd+f1\" are the same shortcut"
+}
+
 test "app mistakes are named" {
     assert problem("[apps]\n\"cmd+s\" = 4") == "apps.\"cmd+s\" must name an app"
     assert problem("[apps]\n\"cmd+s\" = \" \"") == "apps.\"cmd+s\" must name an app"

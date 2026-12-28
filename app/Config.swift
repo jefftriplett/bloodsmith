@@ -17,6 +17,8 @@ enum Command: String, Codable {
     case nextDisplay = "next-display"
     case previousDisplay = "previous-display"
     case cheatSheet = "cheat-sheet"
+    /// From `[commands]`.
+    case shell
 }
 
 /// A checked config, as the Blood core hands it over.
@@ -51,6 +53,7 @@ struct Config: Codable {
         var code: Int
         var command: Command
         var title: String
+        var run: String
         var part: Region
 
         /// What it does, for the menu and the cheat sheet.
@@ -59,6 +62,7 @@ struct Config: Codable {
             switch command {
             // Apps given by bundle ID show their real name.
             case .app: return AppToggle.find(title)?.deletingPathExtension().lastPathComponent ?? title
+            case .shell: return title.count > 32 ? title.prefix(31) + "…" : title
             case .region: return words.prefix(1).uppercased() + words.dropFirst()
             case .anchor:
                 let place = words.replacingOccurrences(of: "anchor ", with: "")
