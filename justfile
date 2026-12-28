@@ -49,8 +49,15 @@ plan: build
 certificate:
     #!/usr/bin/env bash
     set -euo pipefail
+    keychain="$HOME/Library/Keychains/login.keychain-db"
+    # Without this, codesign can fail with errSecInternalComponent. Only this key is changed.
+    allow_codesign() {
+        echo "Enter this Mac's login password, so codesign can use the key."
+        security set-key-partition-list -S apple-tool:,apple: -s -l {{ quote(certificate) }} "$keychain" >/dev/null
+    }
     if security find-certificate -c {{ quote(certificate) }} >/dev/null 2>&1; then
         echo "This Mac already has the certificate {{ certificate }}."
+        allow_codesign
         exit 0
     fi
     umask 077
@@ -66,8 +73,9 @@ certificate:
     /usr/bin/openssl pkcs12 -export -inkey "$dir/key.pem" -in "$dir/cert.pem" \
         -name {{ quote(certificate) }} -out "$dir/cert.p12" -passout "file:$dir/pass"
     # Only codesign may use the key without asking.
-    security import "$dir/cert.p12" -k "$HOME/Library/Keychains/login.keychain-db" \
+    security import "$dir/cert.p12" -k "$keychain" \
         -P "$(cat "$dir/pass")" -T /usr/bin/codesign
+    allow_codesign
     echo "Created {{ certificate }}. Run: just run"
 
 # Report missing permissions and conflicts. Does not build: a rebuild can drop Accessibility access.
