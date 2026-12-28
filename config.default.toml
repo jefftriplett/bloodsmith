@@ -91,7 +91,7 @@ default = "3x2"
 "hyper+z" = "undo"
 "hyper+shift+z" = "restore"
 "hyper+g" = "grid"
-"hyper+." = "hints"
+"hyper+w" = "hints"
 "hyper+r" = "reload"
 "hyper+/" = "cheat-sheet"
 
