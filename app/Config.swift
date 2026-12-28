@@ -49,10 +49,12 @@ struct Config: Codable {
     }
 
     struct SizeGrid: Codable {
-        struct Size: Codable {
+        struct Size: Codable, Equatable {
             var w, h, at_least: Int
         }
 
+        /// As written in the config.
+        var key: String
         var size: Size
         var grid: Grid
     }
@@ -145,18 +147,51 @@ struct Config: Codable {
         (mods & 1 != 0 ? "⌃" : "") + (mods & 2 != 0 ? "⌥" : "") + (mods & 4 != 0 ? "⇧" : "") + (mods & 8 != 0 ? "⌘" : "")
     }
 
-    /// The exact display name wins. Without one, "WQX DP" matches "WQX DP (2)".
-    private func namedGrid(_ name: String) -> Grid? {
-        if let exact = displays.first(where: { $0.name == name }) { return exact.grid }
+    /// A display's name wins over its resolution. An exact name wins over
+    /// "WQX DP", which also matches "WQX DP (2)".
+    func grid(for display: Display) -> (grid: Grid, rule: GridRule) {
+        let name = display.screen.localizedName
         let plain = name.replacingOccurrences(of: #" \(\d+\)$"#, with: "", options: .regularExpression)
-        return displays.first { $0.name == plain }?.grid
+        if let named = displays.first(where: { $0.name == name }) ?? displays.first(where: { $0.name == plain }) {
+            return (named.grid, .name(named.name))
+        }
+        return sizeGrid(for: display.resolution, in: resolutions)
     }
 
-    /// A display's name wins over its resolution. `reason` is for `--plan`.
-    func grid(for display: Display) -> (grid: Grid, reason: String) {
-        if let named = namedGrid(display.screen.localizedName) { return (named, "by name") }
-        if let i = Core.size(for: display.resolution, in: resolutions.map(\.size)) { return (resolutions[i].grid, "by resolution") }
-        return (grid, "default")
+    /// What applies once a display has no rule for its own name or size.
+    func fallbackGrid(for display: Display) -> (grid: Grid, rule: GridRule) {
+        sizeGrid(for: display.resolution, in: resolutions.filter { $0.size.at_least == 1 })
+    }
+
+    /// The config's rule for exactly this size, if it has one.
+    func exactSize(for display: Display) -> SizeGrid? {
+        resolutions.first { $0.size.at_least == 0 && $0.size.w == display.resolution.w && $0.size.h == display.resolution.h }
+    }
+
+    private func sizeGrid(for size: (w: Int, h: Int), in sizes: [SizeGrid]) -> (Grid, GridRule) {
+        guard let i = Core.size(for: size, in: sizes.map(\.size)) else { return (grid, .base) }
+        return (sizes[i].grid, sizes[i].size.at_least == 1 ? .minimum(sizes[i].size) : .size(sizes[i].key))
+    }
+}
+
+/// What in the config gives a display its grid.
+enum GridRule: Equatable {
+    /// An entry in `[grid.displays]`, as written there.
+    case name(String)
+    /// An entry in `[grid.resolutions]` for one size, as written there.
+    case size(String)
+    /// One with a plus.
+    case minimum(Config.SizeGrid.Size)
+    /// `default`.
+    case base
+
+    /// For `--plan`.
+    var words: String {
+        switch self {
+        case .name: "by name"
+        case .size, .minimum: "by resolution"
+        case .base: "default"
+        }
     }
 }
 

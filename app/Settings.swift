@@ -32,7 +32,14 @@ struct SettingsValues: Equatable {
     }
 }
 
-/// One change made in the Settings tab.
+/// Where a change goes in the config, and its value as TOML. An empty value
+/// removes the setting.
+struct ConfigEdit {
+    var path: String
+    var value: String
+}
+
+/// One change made in the window.
 enum SettingsChange {
     case startAtLogin(Bool)
     case place(IconPlace)
@@ -40,19 +47,22 @@ enum SettingsChange {
     case margin(Margin)
     case gap(Double)
     case grid(Grid)
+    case displayGrid(DisplayInfo, Grid)
+    case displayScope(DisplayInfo, GridScope)
 
-    /// Where it goes in the config, and its value as TOML.
-    var edit: (path: String, value: String)? {
+    var edits: [ConfigEdit] {
         switch self {
-        case .startAtLogin: return nil
-        case .place(let place): return ("show-in", "\"\(place.rawValue)\"")
-        case .theme(let name): return ("theme", "\"\(name)\"")
-        case .gap(let gap): return ("layout.gap", Self.number(gap))
-        case .grid(let grid): return ("grid.default", "\"\(grid.cols)x\(grid.rows)\"")
+        case .startAtLogin: return []
+        case .place(let place): return [.init(path: "show-in", value: "\"\(place.rawValue)\"")]
+        case .theme(let name): return [.init(path: "theme", value: "\"\(name)\"")]
+        case .gap(let gap): return [.init(path: "layout.gap", value: Self.number(gap))]
+        case .grid(let grid): return [.init(path: "grid.default", value: "\"\(grid.cols)x\(grid.rows)\"")]
+        case .displayGrid(let display, let grid): return display.edits(grid: grid)
+        case .displayScope(let display, let scope): return display.edits(scope: scope)
         case .margin(let m):
-            if m.isEven { return ("layout.margin", Self.number(m.top)) }
+            if m.isEven { return [.init(path: "layout.margin", value: Self.number(m.top))] }
             let edges = [("top", m.top), ("right", m.right), ("bottom", m.bottom), ("left", m.left)].filter { $0.1 != 0 }
-            return ("layout.margin", "{ " + edges.map { "\($0.0) = \(Self.number($0.1))" }.joined(separator: ", ") + " }")
+            return [.init(path: "layout.margin", value: "{ " + edges.map { "\($0.0) = \(Self.number($0.1))" }.joined(separator: ", ") + " }")]
         }
     }
 
@@ -67,12 +77,12 @@ extension Config {
         try FileManager.default.copyItem(at: defaultFile, to: userFile)
     }
 
-    /// Change one setting in your config, keeping everything else in it.
-    static func change(_ path: String, to value: String) throws {
+    /// Change your config, keeping everything else in it. Saves all or nothing.
+    static func change(_ edits: [ConfigEdit]) throws {
         try makeUserFile()
         // Write through a symlink into a dotfiles repo, not over it.
         let file = userFile.resolvingSymlinksInPath()
-        let new = try Core.edit(toml: try Data(contentsOf: file), path: path, value: value)
+        let new = try edits.reduce(try Data(contentsOf: file)) { try Core.edit(toml: $0, path: $1.path, value: $1.value) }
         try new.write(to: file, options: .atomic)
     }
 }

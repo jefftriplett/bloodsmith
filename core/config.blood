@@ -24,8 +24,10 @@ pub struct Size {
     pub at_least: u32
 }
 
-@derive(Copy, std.Json)
+@derive(std.Json)
 pub struct SizeGrid {
+    /// As written in the config.
+    pub key: str
     pub size: Size
     pub grid: Grid
 }
@@ -181,7 +183,7 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
                         fail BadConfig { msg: "grid.resolutions: \"${e.key}\" is there twice" }
                     }
                 }
-                resolutions.push(SizeGrid { size: size, grid: grid_of(e.value, "grid.resolutions.\"${e.key}\"")? })
+                resolutions.push(SizeGrid { key: e.key.clone(), size: size, grid: grid_of(e.value, "grid.resolutions.\"${e.key}\"")? })
             }
         }
         if section.get("displays") is .Some(list) {
