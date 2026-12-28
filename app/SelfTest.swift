@@ -76,7 +76,8 @@ func selfTestFocus(pids: [pid_t]) -> Int32 {
     func check(_ name: String, _ want: Int) {
         let ok = wait(3, for: { front() == pids[want] ? true : nil }) ?? false
         if !ok { failures += 1 }
-        print("\(ok ? "ok  " : "FAIL") \(name) got=\(front().map(String.init) ?? "none") want=\(pids[want])")
+        let got = front().map { "\($0) \(NSRunningApplication(processIdentifier: $0)?.bundleIdentifier ?? "")" } ?? "none"
+        print("\(ok ? "ok  " : "FAIL") \(name) got=\(got) want=\(pids[want])")
     }
     _ = FocusDirection.focus(windows[1], pid: pids[1])
     check("start at the top right", 1)
@@ -84,7 +85,7 @@ func selfTestFocus(pids: [pid_t]) -> Int32 {
         ("down", 1, 0, 1, 2), ("up", 2, 0, -1, 1), ("left", 1, -1, 0, 0), ("right, to the one in front", 0, 1, 0, 1),
     ]
     for step in steps {
-        _ = FocusDirection.move(from: windows[step.from], pid: pids[step.from], x: step.x, y: step.y)
+        if !FocusDirection.move(from: windows[step.from], pid: pids[step.from], x: step.x, y: step.y) { print("no window \(step.name)") }
         check(step.name, step.to)
     }
     return failures == 0 ? 0 : 1

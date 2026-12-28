@@ -26,11 +26,13 @@ enum FocusDirection {
 
     static func focus(_ window: AXWindow, pid: pid_t) -> Bool {
         let raised = window.focus()
-        // macOS can refuse `activate` from an app that is not active itself.
-        if NSRunningApplication(processIdentifier: pid)?.activate() != true {
-            AXUIElementSetAttributeValue(AXUIElementCreateApplication(pid), kAXFrontmostAttribute as CFString, kCFBooleanTrue)
-        }
-        return raised
+        // Not only `activate`: from an app that is not active itself, macOS can
+        // say yes to that and then do nothing.
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 1)
+        let fronted = AXUIElementSetAttributeValue(app, kAXFrontmostAttribute as CFString, kCFBooleanTrue) == .success
+        let activated = NSRunningApplication(processIdentifier: pid)?.activate() ?? false
+        return raised && (fronted || activated)
     }
 
     /// Every app's windows on this Space, front to back. Reading their frames
