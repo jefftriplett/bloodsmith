@@ -56,11 +56,14 @@ pub struct Hotkey {
     /// A built-in command, `region`, `anchor`, `app` or `shell`.
     pub command: str
     /// The region's, app's or shell command's name, or the command again.
+    /// With several regions, all their names.
     pub title: str
     /// What a shell command runs. Empty for everything else.
     pub run: str
     /// For an anchor, x and y say where to go and -1 keeps that coordinate.
     pub part: Region
+    /// Where pressing the shortcut again goes, after `part`. Mostly empty.
+    pub cycle: Vec<Region>
 }
 
 /// One color a custom theme changes, as 0xRRGGBB.
@@ -205,31 +208,52 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
     let hotkeys: Vec<Hotkey> = []
     if doc.get("hotkeys") is .Some(list) {
         for e in entries(list, "hotkeys")? {
-            let .Str(action) = e.value else {
-                fail BadConfig { msg: "hotkeys.\"${e.key}\" must name a region or command" }
-            }
+            let at = "hotkeys.\"${e.key}\""
             let (mods, code) = shortcut("hotkeys", e.key, hyper)?
             unused(hotkeys, "hotkeys", e.key, mods, code)?
             let part = Region { x: 0.0, y: 0.0, w: 1.0, h: 1.0 }
-            let command = action.clone()
-            if anchor_of(action) is .Some(to) {
-                part = to
-                command = "anchor"
-            } else if !is_command(action) {
-                let .Some(found) = regions.lookup(action) else {
-                    fail BadConfig { msg: "hotkeys.\"${e.key}\": no region or command named \"$action\"" }
+            let cycle: Vec<Region> = []
+            let command: str = "region"
+            let title: str = ""
+            match e.value {
+                .Str(action) => {
+                    title = action.clone()
+                    if anchor_of(action) is .Some(to) {
+                        part = to
+                        command = "anchor"
+                    } else if is_command(action) {
+                        command = action.clone()
+                    } else {
+                        let .Some(found) = regions.lookup(action) else {
+                            fail BadConfig { msg: "$at: no region or command named \"$action\"" }
+                        }
+                        part = found
+                    }
                 }
-                part = found
-                command = "region"
+                .Array(steps) => {
+                    if steps.is_empty() { fail BadConfig { msg: "$at must list at least one region" } }
+                    let names: Vec<str> = []
+                    for step in steps {
+                        let .Str(name) = step else { fail BadConfig { msg: "$at must list the names of regions" } }
+                        let .Some(found) = regions.lookup(name) else {
+                            fail BadConfig { msg: "$at: no region named \"$name\". A list can only have regions" }
+                        }
+                        if names.is_empty() { part = found } else { cycle.push(found) }
+                        names.push(name.clone())
+                    }
+                    title = std.text.join(names, ", ")
+                }
+                _ => fail BadConfig { msg: "$at must name a region or command" }
             }
             hotkeys.push(Hotkey {
                 keys: e.key.clone()
                 mods: mods
                 code: code
                 command: command
-                title: action.clone()
+                title: title
                 run: ""
                 part: part
+                cycle: cycle
             })
         }
     }
@@ -248,6 +272,7 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
                 title: name
                 run: ""
                 part: Region { x: 0.0, y: 0.0, w: 1.0, h: 1.0 }
+                cycle: []
             })
         }
     }
@@ -265,6 +290,7 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
                 title: name
                 run: run
                 part: Region { x: 0.0, y: 0.0, w: 1.0, h: 1.0 }
+                cycle: []
             })
         }
     }

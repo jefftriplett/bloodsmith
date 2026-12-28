@@ -45,7 +45,7 @@ check-config file="config.default.toml": build
 plan: build
     {{ bundle }}/Contents/MacOS/Bloodsmith --plan
 
-# Move a test window through every shortcut in the default config and check where it lands.
+# Move a test window through every shortcut in the default config, and tools/selftest.toml, and check where it lands.
 # The terminal needs Accessibility access.
 selftest: build
     #!/usr/bin/env bash
@@ -53,11 +53,13 @@ selftest: build
     swiftc -swift-version 5 tools/testwindow.swift -o build/testwindow
     window=
     trap 'kill "$window" 2>/dev/null || true' EXIT
+    # The extra shortcuts belong in [hotkeys], so put them right below its heading.
+    sed '/^\[hotkeys\]/r tools/selftest.toml' config.default.toml > build/selftest.toml
     # An ordinary window, then one that refuses to be smaller than 800x600.
     for size in "" "800 600"; do
         build/testwindow $size &
         window=$!
-        BLOODSMITH_CONFIG=config.default.toml {{ bundle }}/Contents/MacOS/Bloodsmith --selftest "$window"
+        BLOODSMITH_CONFIG=build/selftest.toml {{ bundle }}/Contents/MacOS/Bloodsmith --selftest "$window"
         kill "$window"
     done
 

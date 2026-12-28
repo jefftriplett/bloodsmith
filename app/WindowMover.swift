@@ -83,14 +83,18 @@ final class WindowMover {
     /// Where each window was before its first move, until it is restored.
     private var original: [AXWindow: CGRect] = [:]
 
+    /// The last move by a shortcut with several regions, and where it left the window.
+    private var turn: (window: AXWindow, keys: String, step: Int, frame: CGRect)?
+
     /// Where a hotkey would put a window, or nil when it does not move windows.
-    static func target(_ hotkey: Config.Hotkey, window: CGRect, config: Config) -> CGRect? {
+    /// `step` is for one with several regions.
+    static func target(_ hotkey: Config.Hotkey, step: Int = 0, window: CGRect, config: Config) -> CGRect? {
         let areas = Display.all().map(\.area)
         guard !areas.isEmpty else { return nil }
         let here = Core.display(for: window, in: areas)
         switch hotkey.command {
         case .region:
-            return Core.place(hotkey.part.rect, on: areas[here], margin: config.margin, gap: config.gap)
+            return Core.place(hotkey.steps[step % hotkey.steps.count].rect, on: areas[here], margin: config.margin, gap: config.gap)
         case .anchor:
             return Core.anchor(window, on: areas[here], margin: config.margin, x: hotkey.part.x, y: hotkey.part.y)
         case .nextDisplay:
@@ -104,8 +108,14 @@ final class WindowMover {
 
     @discardableResult
     func perform(_ hotkey: Config.Hotkey, on window: AXWindow, config: Config) -> Bool {
-        guard let now = window.frame, let target = Self.target(hotkey, window: now, config: config) else { return false }
-        return fit(window, to: target, config: config)
+        guard let now = window.frame else { return false }
+        // Pressed again, and nothing else has moved the window since.
+        var step = 0
+        if let turn, turn.window == window, turn.keys == hotkey.keys, turn.frame == now { step = (turn.step + 1) % hotkey.steps.count }
+        guard let target = Self.target(hotkey, step: step, window: now, config: config),
+              fit(window, to: target, config: config) else { return false }
+        turn = hotkey.cycle.isEmpty ? nil : window.frame.map { (window, hotkey.keys, step, $0) }
+        return true
     }
 
     /// Move, then keep all of the window on the display if its app has a
