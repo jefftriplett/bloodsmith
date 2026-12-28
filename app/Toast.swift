@@ -12,7 +12,7 @@ final class Toast {
 
         let icon = NSImageView(image: NSImage(systemSymbolName: symbol, accessibilityDescription: nil) ?? NSImage())
         icon.symbolConfiguration = .init(pointSize: 22, weight: .medium)
-        icon.contentTintColor = theme.key
+        icon.contentTintColor = symbol.hasPrefix("checkmark") ? theme.good : symbol.hasPrefix("exclamationmark") ? theme.warn : theme.key
         icon.setContentHuggingPriority(.required, for: .horizontal)
         let label = NSTextField(wrappingLabelWithString: text)
         label.font = .systemFont(ofSize: 16, weight: .medium)

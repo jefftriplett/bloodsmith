@@ -5,6 +5,15 @@ Hammerspoon setup. The config and the frame maths are written in
 [Blood](https://blood-lang.org). A small Swift app handles hotkeys, windows
 and the grid picker.
 
+![Windows snapped to halves, quarters and thirds, each showing its shortcut](https://github.com/user-attachments/assets/15038859-519a-477d-a063-06f8a1de7a98)
+
+- Snap windows to halves, quarters, thirds or your own regions
+- Pick any area from a [grid](#grid-picker)
+- Move windows to an edge or another display, and undo it
+- Show, hide or start apps with a shortcut
+- Jump between an app's windows with [letters](#window-hints)
+- See every shortcut on a [cheat sheet](#shortcuts), in one of three [themes](#themes)
+
 ## Requirements
 
 - macOS 15 or later on Apple Silicon, with Xcode
@@ -33,7 +42,7 @@ Opening Bloodsmith while it is running shows the same list, which helps when a
 menu bar manager hides the icon.
 `just doctor ~/Applications/Bloodsmith.app` checks an installed copy.
 
-![The setup window with every check passing](https://github.com/user-attachments/assets/52229904-203b-41d5-9c73-9b557e78bfc0)
+![The setup window with Accessibility access off and a button to fix it](https://github.com/user-attachments/assets/002d8161-3440-4a2f-8278-b5d48d9751e4)
 
 Run `just certificate` once on each Mac that builds Bloodsmith. It adds a
 self-signed certificate to the login keychain, and builds use it from then on.
@@ -54,7 +63,7 @@ menu say what is wrong and the last good config stays in use.
 | Section | Sets |
 | ------- | ---- |
 | `hyper` | What `hyper` means in shortcuts |
-| `theme` | Colors: `blood`, `blood-light` or `dracula` |
+| `theme` | Colors of everything Bloodsmith shows: `blood`, `blood-light` or `dracula` |
 | `[layout]` | Margin at display edges, together or one by one, and gap between windows |
 | `[regions]` | Named places, as fractions of a display |
 | `[grid]` | Picker grid size, by default and per display |
@@ -65,13 +74,13 @@ menu say what is wrong and the last good config stays in use.
 
 `blood` is the default. `blood-light` and `dracula` are the other two.
 
-![The cheat sheet in the blood, blood-light and dracula themes](https://github.com/user-attachments/assets/aa2902eb-3c91-4983-8494-fb5b6002726d)
+![The cheat sheet in the blood, blood-light and dracula themes](https://github.com/user-attachments/assets/23610834-9816-4044-b8c4-c5c7539efb69)
 
 ## Shortcuts
 
 `hyper+/` shows every shortcut in your config. Any key or click closes it.
 
-![The cheat sheet, listing shortcuts under Resize, Move, Apps and Bloodsmith](https://github.com/user-attachments/assets/728f5f49-dab5-4c4d-ae2f-a7286a2773e4)
+![The cheat sheet, listing shortcuts under Resize, Move, Apps and Bloodsmith](https://github.com/user-attachments/assets/7f237694-012a-4282-95ab-943f85de69e3)
 
 ## Coming from SizeUp
 
@@ -93,7 +102,9 @@ menu say what is wrong and the last good config stays in use.
 over them, and the window fills everything between. Press one key twice for a
 single cell. Tab moves to the next display and Escape closes.
 
-![A 6x4 grid with a key on each cell](https://github.com/user-attachments/assets/42a3807d-4b94-4967-9245-cb36fad438a9)
+The grid is 3x2 unless `[grid]` sets another one, for all displays or by name.
+
+![A 6x4 grid over a window, with the first cell chosen](https://github.com/user-attachments/assets/97cabcf7-c65c-4cbc-b0a7-d0e39d34458f)
 
 ## Window hints
 

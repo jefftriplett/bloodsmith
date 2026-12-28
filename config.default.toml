@@ -5,7 +5,7 @@
 # quit it first. With both running, each key press does both things.
 hyper = "ctrl+alt+cmd"
 
-# Colors of the cheat sheet, grid and messages: blood, blood-light or dracula
+# Colors of everything Bloodsmith shows: blood, blood-light or dracula
 theme = "blood"
 
 [layout]
