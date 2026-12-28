@@ -5,12 +5,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let mover = WindowMover()
     private let hotKeys = HotKeys()
     private let picker = GridPicker()
+    private let toast = Toast()
     private var watcher: ConfigWatcher?
     private var statusItem: NSStatusItem!
     private var config: Config!
     private var problem: String?
     private var unavailable: [String] = []
-    private var asked = false
+    private var checks: [SetupCheck] = []
+    private var setupTimer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -19,7 +21,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.menu = menu
 
         reload()
-        watcher = ConfigWatcher { [weak self] in self?.reload() }
+        watcher = ConfigWatcher { [weak self] in self?.reloadAndTell() }
+        // macOS does not announce access changes, so look every two seconds.
+        setupTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.refreshSetup() }
+        setupTimer?.tolerance = 1
+        if !AXIsProcessTrusted() { askForAccess() }
 
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main
@@ -50,11 +56,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         unavailable = config.hotkeys.filter { hotkey in
             !hotKeys.register(hotkey.code, modifiers: hotkey.carbonModifiers) { [weak self] in self?.run(hotkey) }
         }.map(\.keys)
-        statusItem.button?.image = NSImage(
-            systemSymbolName: problem == nil ? "hammer.fill" : "exclamationmark.triangle.fill",
-            accessibilityDescription: problem == nil ? "Bloodsmith" : "Bloodsmith: config problem")
+        refreshSetup()
         NSLog("Bloodsmith: %d shortcuts, %d unavailable, Accessibility %@",
               config.hotkeys.count, unavailable.count, AXIsProcessTrusted() ? "on" : "off")
+    }
+
+    // MARK: Setup
+
+    private func refreshSetup() {
+        let now = Setup.checks(configProblem: problem, unavailable: unavailable)
+        guard now != checks else { return }
+        checks = now
+        let broken = now.first { $0.level == .problem }
+        let label = broken.map { "Bloodsmith: \($0.title)" } ?? "Bloodsmith"
+        statusItem.button?.image = NSImage(
+            systemSymbolName: broken == nil ? "hammer.fill" : "exclamationmark.triangle.fill", accessibilityDescription: label)
+        statusItem.button?.toolTip = label
+    }
+
+    @objc private func showSetup() {
+        refreshSetup()
+        let marks: [SetupCheck.Level: String] = [.ok: "✅", .note: "ℹ️", .warning: "⚠️", .problem: "❌"]
+        let alert = NSAlert()
+        alert.messageText = checks.contains { $0.level == .problem } ? "Bloodsmith needs attention" : "Bloodsmith is ready"
+        alert.informativeText = checks.map { check in
+            "\(marks[check.level]!) \(check.title)" + (check.detail.isEmpty ? "" : "\n\(check.detail)")
+        }.joined(separator: "\n\n")
+        let trusted = AXIsProcessTrusted()
+        if !trusted { alert.addButton(withTitle: "Open Accessibility Settings") }
+        alert.addButton(withTitle: "OK")
+        NSApp.activate()
+        if alert.runModal() == .alertFirstButtonReturn, !trusted { NSWorkspace.shared.open(Setup.accessibilityPane) }
+    }
+
+    private func reloadAndTell() {
+        reload()
+        if let problem {
+            toast.show("Config not reloaded: \(problem)", symbol: "exclamationmark.triangle.fill", seconds: 4)
+        } else if !unavailable.isEmpty {
+            toast.show("Config reloaded, but could not register \(unavailable.joined(separator: ", "))",
+                       symbol: "exclamationmark.triangle.fill", seconds: 4)
+        } else {
+            toast.show("Config reloaded", symbol: "checkmark.circle.fill")
+        }
     }
 
     @objc private func editConfig() {
@@ -73,12 +117,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Commands
 
     private func run(_ hotkey: Config.Hotkey) {
-        if hotkey.command == .reload { return reload() }
+        if hotkey.command == .reload { return reloadAndTell() }
         if hotkey.command == .grid, picker.isOpen { return picker.close() }
         guard AXIsProcessTrusted() else {
-            // Ask once by itself; after that, only from the menu.
-            if !asked { askForAccess() }
-            return
+            refreshSetup()
+            toast.show("Accessibility access is off. Choose Check Setup… in the Bloodsmith menu.",
+                       symbol: "exclamationmark.triangle.fill", seconds: 4)
+            return NSSound.beep()
         }
         guard let app = NSWorkspace.shared.frontmostApplication,
               let window = AXWindow.focused(pid: app.processIdentifier), let frame = window.frame else {
@@ -97,7 +142,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func askForAccess() {
-        asked = true
         _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
     }
 
@@ -109,6 +153,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Menu
 
     func menuNeedsUpdate(_ menu: NSMenu) {
+        refreshSetup()
         menu.removeAllItems()
         if let problem {
             menu.addItem(withTitle: "Config problem, still using the last good one:", action: nil, keyEquivalent: "")
@@ -117,6 +162,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         if !AXIsProcessTrusted() {
             add(to: menu, "Allow Accessibility Access…", #selector(askForAccess))
+            menu.addItem(.separator())
+        }
+        let warnings = checks.filter { $0.level == .warning }
+        if !warnings.isEmpty {
+            for warning in warnings { add(to: menu, "⚠️ " + warning.title, #selector(showSetup)) }
             menu.addItem(.separator())
         }
         for (i, hotkey) in config.hotkeys.enumerated() {
@@ -130,6 +180,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(withTitle: "Could not register: " + unavailable.joined(separator: ", "), action: nil, keyEquivalent: "")
         }
         menu.addItem(.separator())
+        add(to: menu, "Check Setup…", #selector(showSetup))
         add(to: menu, "Edit Config…", #selector(editConfig))
         menu.addItem(withTitle: "Quit Bloodsmith", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
     }

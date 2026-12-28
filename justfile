@@ -33,6 +33,18 @@ check-config file="config.default.toml": build
 plan: build
     {{ bundle }}/Contents/MacOS/Bloodsmith --plan
 
+# Report missing permissions and conflicts. Does not build: a rebuild can drop Accessibility access.
+doctor app=bundle:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    out=$(mktemp)
+    trap 'rm -f "$out"' EXIT
+    # Not `open -W`: it complains when the app exits before it starts waiting.
+    open -n -g --stdout "$out" --stderr "$out" {{ quote(app) }} --args --doctor
+    for _ in {1..50}; do grep -q '^app: ' "$out" && break; sleep 0.1; done
+    cat "$out"
+    grep -q '^app: ' "$out" && ! grep -q '^PROBLEM' "$out"
+
 # Build and start the app
 run: build
     open {{ bundle }}
