@@ -79,6 +79,19 @@ hyper = "ctrl+alt+cmd"
     assert c.hotkeys[2].title == "us.zoom.xos"
 }
 
+test "a shortcut can go through several regions" {
+    let regions = "[regions]\nleft = { x = 0, y = 0, w = 0.5, h = 1 }\nthird = { x = 0, y = 0, w = 0.25, h = 1 }\n[hotkeys]\n"
+    let c = parse_config(std.bytes.of_str("$regions\"cmd+left\" = [\"left\", \"third\"]\n\"cmd+up\" = [\"third\"]"))?
+    assert c.hotkeys[0].command == "region" && c.hotkeys[0].title == "left, third"
+    assert c.hotkeys[0].part.w == 0.5
+    assert c.hotkeys[0].cycle.len() == 1 && c.hotkeys[0].cycle[0].w == 0.25
+    assert c.hotkeys[1].part.w == 0.25 && c.hotkeys[1].cycle.len() == 0
+    assert problem("$regions\"cmd+left\" = []") == "hotkeys.\"cmd+left\" must list at least one region"
+    assert problem("$regions\"cmd+left\" = [\"left\", 4]") == "hotkeys.\"cmd+left\" must list the names of regions"
+    assert problem("$regions\"cmd+left\" = [\"left\", \"undo\"]") == "hotkeys.\"cmd+left\": no region named \"undo\". A list can only have regions"
+    assert problem("$regions\"cmd+left\" = 4") == "hotkeys.\"cmd+left\" must name a region or command"
+}
+
 test "margins can differ by edge" {
     let c = parse_config(std.bytes.of_str("[layout]\nmargin = { right = 120, top = 4 }"))?
     assert c.margin.right == 120.0 && c.margin.top == 4.0

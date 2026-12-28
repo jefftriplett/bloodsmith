@@ -105,7 +105,7 @@ menu say what is wrong and the last good config stays in use.
 | `[layout]` | Margin at display edges, together or one by one, and gap between windows |
 | `[regions]` | Named places, as fractions of a display |
 | `[grid]` | Picker grid size: by default, by resolution, and by display name |
-| `[hotkeys]` | Shortcut to region name or command |
+| `[hotkeys]` | Shortcut to region name or command, or to [several regions](#several-regions-on-one-shortcut) |
 | `[apps]` | Shortcut to an app: brings it to the front, or hides it when it is already there |
 | `[commands]` | Shortcut to a [command of your own](#your-own-commands) |
 
@@ -169,6 +169,18 @@ such as a misspelled color name, is shown on screen and the old theme stays.
 `hyper+/` shows every shortcut in your config, and what `hyper` stands for. Any key or click closes it.
 
 ![The cheat sheet, listing shortcuts under Resize, Move, Apps, Commands and Bloodsmith](https://github.com/user-attachments/assets/ac586ddf-1722-4d9e-ae9d-8f9b16452d17)
+
+### Several regions on one shortcut
+
+Give a shortcut a list, and each press moves the window to the next region:
+
+```toml
+[hotkeys]
+"hyper+left" = ["left", "left-third", "left-two-thirds"]
+```
+
+After the last it goes back to the first. It also starts at the first when the
+window has been moved some other way since. A list can only have regions, not commands.
 
 ## Your own commands
 
@@ -267,3 +279,4 @@ shows the change.
 | `app/` | The Swift app |
 | `tools/icon.swift` | Draws the app icon |
 | `tools/testwindow.swift` | The window `just selftest` moves |
+| `tools/selftest.toml` | Shortcuts it tries besides the default ones |

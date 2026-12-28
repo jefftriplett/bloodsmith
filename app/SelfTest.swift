@@ -34,8 +34,8 @@ func printPlan() -> Int32 {
     let window = CGRect(x: first.minX + 100, y: first.minY + 100, width: 800, height: 600)
     print("window: \(window)")
     for hotkey in config.hotkeys {
-        let target = WindowMover.target(hotkey, window: window, config: config)
-        print("\(hotkey.keys) = \(hotkey.title): \(target.map { "\($0)" } ?? "-")")
+        let targets = hotkey.steps.indices.compactMap { WindowMover.target(hotkey, step: $0, window: window, config: config) }
+        print("\(hotkey.keys) = \(hotkey.title): \(targets.isEmpty ? "-" : targets.map { "\($0)" }.joined(separator: ", then "))")
     }
     return 0
 }
@@ -79,6 +79,17 @@ func selfTest(pid: pid_t) -> Int32 {
         check(hotkey.title, want)
         mover.undo(on: window)
         check("undo \(hotkey.title)", before)
+        guard !hotkey.cycle.isEmpty else { continue }
+        // Every region in turn, the first one again, and the first after an undo.
+        for step in Array(hotkey.steps.indices) + [0] {
+            guard let want = WindowMover.target(hotkey, step: step, window: before, config: config) else { return 1 }
+            mover.perform(hotkey, on: window, config: config)
+            check("\(hotkey.title) #\(step + 1)", want)
+        }
+        _ = window.setFrame(before)
+        mover.perform(hotkey, on: window, config: config)
+        check("\(hotkey.title) after a move by hand", want)
+        _ = window.setFrame(before)
     }
     // The loop above left `start` as the first frame this mover saw.
     let moves = config.hotkeys.filter { WindowMover.target($0, window: start, config: config) != nil }

@@ -1,0 +1,2 @@
+# What `just selftest` uses, on top of the default config.
+"cmd+f1" = ["left", "left-third", "left-two-thirds"]

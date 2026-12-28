@@ -72,6 +72,11 @@ struct Config: Codable {
         var title: String
         var run: String
         var part: Region
+        /// Where pressing it again goes, after `part`.
+        var cycle: [Region]
+
+        /// For a region, everywhere it goes in turn.
+        var steps: [Region] { [part] + cycle }
 
         /// What it does, for the menu and the cheat sheet.
         var label: String {
