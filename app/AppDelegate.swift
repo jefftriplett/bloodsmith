@@ -61,7 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
-        toast.theme = Theme.named(config.theme)
+        toast.theme = Theme.of(config)
         picker.close()
         sheet.close()
         hints.close()
@@ -81,7 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let now = Setup.checks(configProblem: problem, unavailable: unavailable, missingApps: missingApps)
         guard now != checks else { return }
         checks = now
-        if setup.isOpen { setup.show(now, theme: Theme.named(config.theme)) }
+        if setup.isOpen { setup.show(now, theme: Theme.of(config)) }
         let broken = now.first { $0.level == .problem }
         let label = broken.map { "Bloodsmith: \($0.title)" } ?? "Bloodsmith"
         statusItem.button?.image = NSImage(
@@ -93,7 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         refreshSetup()
         if setup.isOpen { return setup.bringForward() }
         setup.onFix = { [weak self] in self?.fixAccess() }
-        setup.show(checks, theme: Theme.named(config.theme))
+        setup.show(checks, theme: Theme.of(config))
     }
 
     private func reloadAndTell() {
@@ -154,7 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if hotkey.command == .hints {
             picker.close()
             guard !hintsWereOpen, let app = NSWorkspace.shared.frontmostApplication else { return }
-            if !hints.open(for: app, theme: Theme.named(config.theme)) {
+            if !hints.open(for: app, theme: Theme.of(config)) {
                 toast.show("\(app.localizedName ?? "This app") has no windows here", symbol: "macwindow", seconds: 2)
             }
             return

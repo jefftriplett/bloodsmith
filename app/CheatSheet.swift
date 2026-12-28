@@ -12,7 +12,7 @@ final class CheatSheet {
     func open(_ config: Config) {
         close()
         guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
-        let view = SheetView(columns: Self.columns(config), hyper: Config.symbols(config.hyper), theme: Theme.named(config.theme), limit: screen.visibleFrame.insetBy(dx: 24, dy: 24).size)
+        let view = SheetView(columns: Self.columns(config), hyper: Config.symbols(config.hyper), theme: Theme.of(config), limit: screen.visibleFrame.insetBy(dx: 24, dy: 24).size)
         view.onClose = { [weak self] in self?.close() }
         let size = view.frame.size, area = screen.visibleFrame
         let new = SheetPanel(contentRect: CGRect(x: (area.midX - size.width / 2).rounded(), y: (area.midY - size.height / 2).rounded(),

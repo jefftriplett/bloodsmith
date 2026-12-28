@@ -26,6 +26,11 @@ struct Config: Codable {
         var grid: Grid
     }
 
+    struct Color: Codable {
+        var name: String
+        var rgb: Int
+    }
+
     struct SizeGrid: Codable {
         struct Size: Codable {
             var w, h, at_least: Int
@@ -92,7 +97,9 @@ struct Config: Codable {
 
     /// The same bits as a hotkey's `mods`, or 0 when it is not set.
     var hyper: Int
+    /// A built-in theme, and the colors a custom theme changes. See `Theme.of`.
     var theme: String
+    var colors: [Color]
     var margin: Margin
     var gap: Double
     var grid: Grid

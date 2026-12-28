@@ -12,7 +12,7 @@ and the grid picker.
 - Move windows to an edge or another display, and undo it
 - Show, hide or start apps with a shortcut
 - Jump between an app's windows with [letters](#window-hints)
-- See every shortcut on a [cheat sheet](#shortcuts), in one of three [themes](#themes)
+- See every shortcut on a [cheat sheet](#shortcuts), in a built-in [theme](#themes) or your own
 
 ## Requirements
 
@@ -63,18 +63,68 @@ menu say what is wrong and the last good config stays in use.
 | Section | Sets |
 | ------- | ---- |
 | `hyper` | What `hyper` means in shortcuts |
-| `theme` | Colors of everything Bloodsmith shows: `blood`, `blood-light` or `dracula` |
+| `theme` | Colors of everything Bloodsmith shows. See [Themes](#themes) |
+| `[themes.NAME]` | [Your own theme](#your-own-theme) |
 | `[layout]` | Margin at display edges, together or one by one, and gap between windows |
 | `[regions]` | Named places, as fractions of a display |
 | `[grid]` | Picker grid size: by default, by resolution, and by display name |
 | `[hotkeys]` | Shortcut to region name or command |
 | `[apps]` | Shortcut to an app: brings it to the front, or hides it when it is already there |
 
-### Themes
+## Themes
 
-`blood` is the default. `blood-light` and `dracula` are the other two.
+Set `theme` near the top of the config, above the first `[section]`. It colors
+the cheat sheet, grid picker, window hints, setup window and messages.
+
+| Theme | Look |
+| ----- | ---- |
+| `blood` | Near-black with reds and a little amber. The default. |
+| `blood-light` | The same reds on a pale background |
+| `dracula` | [Dracula](https://draculatheme.com)'s purple, pink and cyan |
 
 ![The cheat sheet in the blood, blood-light and dracula themes](https://github.com/user-attachments/assets/935c99c8-c9b3-4d23-a915-50cd48da9fba)
+
+### Dracula
+
+```toml
+theme = "dracula"
+```
+
+![The cheat sheet in the dracula theme](https://github.com/user-attachments/assets/3451e0df-3688-4e74-a363-0c7dbcf28538)
+
+### Your own theme
+
+Add a `[themes.NAME]` section and set `theme` to that name. Start from a built-in
+theme with `base`, and list only the colors you want to change:
+
+```toml
+theme = "midnight"
+
+[themes.midnight]
+base = "dracula"          # blood when left out
+background = "#0f1626"
+line = "#24304d"
+title = "#7aa2f7"
+section = "#7dcfff"
+key = "#ff9e64"
+```
+
+![The cheat sheet in the custom midnight theme](https://github.com/user-attachments/assets/c5dce3c3-6abd-43d1-8e3b-96b97d279a1a)
+
+| Color | Used for |
+| ----- | -------- |
+| `background` | Behind everything |
+| `line` | Borders, key caps and the second button |
+| `text` | Main text |
+| `quiet` | Details and footers |
+| `title` | Headings, grid and hint outlines, and the main button |
+| `on-title` | Text on the main button |
+| `section` | Section names in the cheat sheet |
+| `key` | Keys, and the chosen part of the grid |
+| `good`, `warn`, `bad` | Marks for OK, warnings and problems |
+
+Colors are written as `"#rrggbb"`. Save the config to see the change. A mistake,
+such as a misspelled color name, is shown on screen and the old theme stays.
 
 ## Shortcuts
 

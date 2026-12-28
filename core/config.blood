@@ -59,11 +59,20 @@ pub struct Hotkey {
     pub part: Region
 }
 
+/// One color a custom theme changes, as 0xRRGGBB.
+@derive(std.Json)
+pub struct Color {
+    pub name: str
+    pub rgb: u32
+}
+
 @derive(std.Json)
 pub struct Config {
     /// Modifier bits, or 0 when hyper is not set.
     pub hyper: u32
+    /// A built-in theme, and the colors that differ from it.
     pub theme: str
+    pub colors: Vec<Color>
     pub margin: Margin
     pub gap: f64
     pub grid: Grid
@@ -98,7 +107,7 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
     let doc = toml.parse_bytes(text) catch {
         toml.Error { line, col, msg, .. } => fail BadConfig { msg: "line $line, column $col: $msg" }
     }
-    known_keys(doc, "", ["hyper", "theme", "layout", "regions", "grid", "hotkeys", "apps"])?
+    known_keys(doc, "", ["hyper", "theme", "themes", "layout", "regions", "grid", "hotkeys", "apps"])?
 
     let hyper: u32 = 0
     if doc.get("hyper") is .Some(v) {
@@ -114,9 +123,26 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
     if doc.get("theme") is .Some(v) {
         let name: str = ""
         if v is .Str(spelled) { name = spelled.clone() }
-        if !is_theme(name) { fail BadConfig { msg: "theme must be \"blood\", \"blood-light\" or \"dracula\"" } }
+        if name.is_empty() { fail BadConfig { msg: "theme must be the name of a theme" } }
         theme = name
     }
+    let colors: Vec<Color> = []
+    let found = is_theme(theme)
+    let base: str = theme.clone()
+    if doc.get("themes") is .Some(list) {
+        for e in entries(list, "themes")? {
+            let at = "themes.${e.key}"
+            if is_theme(e.key) { fail BadConfig { msg: "$at: that name is a built-in theme" } }
+            // Check every theme, so a mistake shows up before it is chosen.
+            let (from, changed) = custom_theme(e.value, at)?
+            if e.key == theme {
+                found = true
+                base = from
+                colors = changed
+            }
+        }
+    }
+    if !found { fail BadConfig { msg: "no theme named \"$theme\". Use blood, blood-light, dracula or one from [themes]" } }
 
     let margin = Margin { top: 0.0, right: 0.0, bottom: 0.0, left: 0.0 }
     let gap: f64 = 0.0
@@ -206,7 +232,7 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
             })
         }
     }
-    Config { hyper: hyper, theme: theme, margin: margin, gap: gap, grid: grid, resolutions: resolutions, displays: displays, hotkeys: hotkeys }
+    Config { hyper: hyper, theme: base, colors: colors, margin: margin, gap: gap, grid: grid, resolutions: resolutions, displays: displays, hotkeys: hotkeys }
 }
 
 /// Where an anchor command sends a window, as `anchor` in lib.blood takes it.
@@ -235,7 +261,48 @@ priv fn unused(hotkeys: Vec<Hotkey>, at: str, keys: str, mods: u32, code: u32) f
     }
 }
 
-/// app/Theme.swift has the colors.
+/// The built-in theme a custom one starts from, and what it changes.
+priv fn custom_theme(v: toml.Value, at: str) -> (str, Vec<Color>) fails { BadConfig } {
+    known_keys(v, at, ["base", "background", "line", "text", "quiet", "title", "on-title", "section", "key", "good", "warn", "bad"])?
+    let base: str = "blood"
+    let colors: Vec<Color> = []
+    for e in entries(v, at)? {
+        if e.key == "base" {
+            let name: str = ""
+            if e.value is .Str(spelled) { name = spelled.clone() }
+            if !is_theme(name) { fail BadConfig { msg: "$at.base must be blood, blood-light or dracula" } }
+            base = name
+        } else {
+            colors.push(Color { name: e.key.clone(), rgb: rgb_of(e.value, "$at.${e.key}")? })
+        }
+    }
+    (base, colors)
+}
+
+priv fn rgb_of(v: toml.Value, at: str) -> u32 fails { BadConfig } {
+    if v is .Str(spelled) {
+        if spelled.len() == 7 && spelled.starts_with("#") {
+            let rgb: u32 = 0
+            let digits: u32 = 0
+            for c in spelled.chars() {
+                if c >= '0' && c <= '9' {
+                    rgb = rgb * 16 + (c - '0')
+                    digits = digits + 1
+                } else if c >= 'a' && c <= 'f' {
+                    rgb = rgb * 16 + (c - 'a') + 10
+                    digits = digits + 1
+                } else if c >= 'A' && c <= 'F' {
+                    rgb = rgb * 16 + (c - 'A') + 10
+                    digits = digits + 1
+                }
+            }
+            if digits == 6 { return rgb }
+        }
+    }
+    fail BadConfig { msg: "$at must be a color such as \"#e5383b\"" }
+}
+
+/// app/Theme.swift has their colors.
 priv fn is_theme(name: str) -> bool { name == "blood" || name == "blood-light" || name == "dracula" }
 
 /// Commands that are not regions. app/Config.swift has the same list.
