@@ -1,0 +1,70 @@
+namespace bloodsmith_core
+
+priv fn same(got: Option<Rect>, x: f64, y: f64, w: f64, h: f64) -> bool {
+    if got is .Some(r) { r.x == x && r.y == y && r.w == w && r.h == h } else { false }
+}
+
+priv fn rect(x: f64, y: f64, w: f64, h: f64) -> Rect { Rect { x: x, y: y, w: w, h: h } }
+
+/// Like the Studio: displays left of and above the origin.
+priv fn studio() -> Vec<Rect> {
+    let out: Vec<Rect> = []
+    out.push(rect(0.0, 0.0, 1920.0, 1080.0))
+    out.push(rect(-1920.0, 0.0, 1920.0, 1080.0))
+    out.push(rect(-2048.0, -1280.0, 2048.0, 1280.0))
+    out.push(rect(0.0, -1280.0, 2048.0, 1280.0))
+    out
+}
+
+test "halves and quarters fill the right part of the display" {
+    let ds = studio()
+    let w = rect(100.0, 100.0, 800.0, 600.0)
+    assert same(plan(.Left, w, ds), 0.0, 0.0, 960.0, 1080.0)
+    assert same(plan(.Right, w, ds), 960.0, 0.0, 960.0, 1080.0)
+    assert same(plan(.Top, w, ds), 0.0, 0.0, 1920.0, 540.0)
+    assert same(plan(.Bottom, w, ds), 0.0, 540.0, 1920.0, 540.0)
+    assert same(plan(.TopLeft, w, ds), 0.0, 0.0, 960.0, 540.0)
+    assert same(plan(.TopRight, w, ds), 960.0, 0.0, 960.0, 540.0)
+    assert same(plan(.BottomLeft, w, ds), 0.0, 540.0, 960.0, 540.0)
+    assert same(plan(.BottomRight, w, ds), 960.0, 540.0, 960.0, 540.0)
+}
+
+test "a window on a display with a negative origin stays there" {
+    let w = rect(-2000.0, -1200.0, 800.0, 600.0)
+    assert same(plan(.Maximize, w, studio()), -2048.0, -1280.0, 2048.0, 1280.0)
+    assert same(plan(.Right, w, studio()), -1024.0, -1280.0, 1024.0, 1280.0)
+}
+
+test "a window across two displays belongs to the one holding most of it" {
+    assert display_for(rect(-100.0, 0.0, 400.0, 400.0), studio()) == 0
+    assert display_for(rect(-300.0, 0.0, 400.0, 400.0), studio()) == 1
+}
+
+test "a window off every display goes to the first one" {
+    assert display_for(rect(9000.0, 9000.0, 100.0, 100.0), studio()) == 0
+}
+
+test "next and previous display wrap around" {
+    let first = rect(0.0, 0.0, 960.0, 540.0)
+    assert same(plan(.NextDisplay, first, studio()), -1920.0, 0.0, 960.0, 540.0)
+    assert same(plan(.PreviousDisplay, first, studio()), 0.0, -1280.0, 1024.0, 640.0)
+}
+
+test "a moved window ends up fully on the target display" {
+    let hanging = rect(1500.0, 800.0, 960.0, 540.0)
+    assert same(plan(.NextDisplay, hanging, studio()), -960.0, 540.0, 960.0, 540.0)
+}
+
+test "no usable display gives no plan" {
+    let none: Vec<Rect> = []
+    assert plan(.Left, rect(0.0, 0.0, 10.0, 10.0), none).is_none()
+    let empty: Vec<Rect> = []
+    empty.push(rect(0.0, 0.0, 0.0, 0.0))
+    assert plan(.NextDisplay, rect(0.0, 0.0, 10.0, 10.0), empty).is_none()
+}
+
+test "unknown action codes are refused" {
+    assert action_of(0).is_none()
+    assert action_of(13).is_none()
+    assert action_of(12) == .Some(.PreviousDisplay)
+}

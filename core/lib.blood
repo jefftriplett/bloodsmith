@@ -1,0 +1,128 @@
+namespace bloodsmith_core
+
+/// A rectangle in global screen points. The origin is top-left and y grows down.
+@repr(C) @derive(Copy)
+pub struct Rect {
+    pub x: f64
+    pub y: f64
+    pub w: f64
+    pub h: f64
+}
+
+/// Window actions. The numbers in `action_of` are shared with app/Action.swift.
+@derive(Copy, Eq)
+pub enum Action {
+    Left
+    Right
+    Top
+    Bottom
+    TopLeft
+    TopRight
+    BottomLeft
+    BottomRight
+    Maximize
+    Center
+    NextDisplay
+    PreviousDisplay
+}
+
+pub fn action_of(code: u32) -> Option<Action> {
+    match code {
+        1 => .Some(.Left)
+        2 => .Some(.Right)
+        3 => .Some(.Top)
+        4 => .Some(.Bottom)
+        5 => .Some(.TopLeft)
+        6 => .Some(.TopRight)
+        7 => .Some(.BottomLeft)
+        8 => .Some(.BottomRight)
+        9 => .Some(.Maximize)
+        10 => .Some(.Center)
+        11 => .Some(.NextDisplay)
+        12 => .Some(.PreviousDisplay)
+        _ => .None
+    }
+}
+
+priv fn smaller(a: f64, b: f64) -> f64 { if a < b { a } else { b } }
+
+priv fn larger(a: f64, b: f64) -> f64 { if a > b { a } else { b } }
+
+/// The area two rectangles share, or 0 when they do not touch.
+pub fn overlap(a: Rect, b: Rect) -> f64 {
+    let w = smaller(a.x + a.w, b.x + b.w) - larger(a.x, b.x)
+    let h = smaller(a.y + a.h, b.y + b.h) - larger(a.y, b.y)
+    if w > 0.0 && h > 0.0 { w * h } else { 0.0 }
+}
+
+/// The display that holds most of the window. The first display wins when none does.
+pub fn display_for(window: Rect, displays: [Rect]) -> u64 {
+    let best: u64 = 0
+    let best_area: f64 = 0.0
+    for i in 0..displays.len() {
+        let area = overlap(window, displays[i])
+        if area > best_area {
+            best = i
+            best_area = area
+        }
+    }
+    best
+}
+
+/// Part of a display, with every argument a fraction of its size.
+pub fn portion(d: Rect, x: f64, y: f64, w: f64, h: f64) -> Rect {
+    Rect { x: d.x + d.w * x, y: d.y + d.h * y, w: d.w * w, h: d.h * h }
+}
+
+priv fn clamp(value: f64, low: f64, high: f64) -> f64 { larger(low, smaller(value, high)) }
+
+/// Move a window between displays, keeping its relative size and position,
+/// and keeping all of it on the target display.
+pub fn carry(window: Rect, from: Rect, to: Rect) -> Rect {
+    let w = smaller(window.w / from.w * to.w, to.w)
+    let h = smaller(window.h / from.h * to.h, to.h)
+    let x = to.x + (window.x - from.x) / from.w * to.w
+    let y = to.y + (window.y - from.y) / from.h * to.h
+    Rect {
+        x: clamp(x, to.x, to.x + to.w - w)
+        y: clamp(y, to.y, to.y + to.h - h)
+        w: w
+        h: h
+    }
+}
+
+/// Where a window should go. `.None` when there is no usable display.
+pub fn plan(action: Action, window: Rect, displays: [Rect]) -> Option<Rect> {
+    let count = displays.len()
+    if count == 0 { return .None }
+    for d in displays {
+        if !(d.w > 0.0 && d.h > 0.0) { return .None }
+    }
+    let here = display_for(window, displays)
+    let d = displays[here]
+    let target = match action {
+        .Left => portion(d, 0.0, 0.0, 0.5, 1.0)
+        .Right => portion(d, 0.5, 0.0, 0.5, 1.0)
+        .Top => portion(d, 0.0, 0.0, 1.0, 0.5)
+        .Bottom => portion(d, 0.0, 0.5, 1.0, 0.5)
+        .TopLeft => portion(d, 0.0, 0.0, 0.5, 0.5)
+        .TopRight => portion(d, 0.5, 0.0, 0.5, 0.5)
+        .BottomLeft => portion(d, 0.0, 0.5, 0.5, 0.5)
+        .BottomRight => portion(d, 0.5, 0.5, 0.5, 0.5)
+        .Maximize => d
+        .Center => portion(d, 0.2, 0.2, 0.6, 0.6)
+        .NextDisplay => carry(window, d, displays[(here + 1) % count])
+        .PreviousDisplay => carry(window, d, displays[(here + count - 1) % count])
+    }
+    .Some(target)
+}
+
+/// C entry point. Returns 1 and fills `out`, or returns 0 and leaves it alone.
+/// A trap in the static library also returns 0.
+@export("bloodsmith_plan")
+pub fn plan_c(action: u32, window: Rect, displays: [Rect], mut out: Rect) -> i32 {
+    let .Some(known) = action_of(action) else { return 0 }
+    let .Some(target) = plan(known, window, displays) else { return 0 }
+    out = target
+    1
+}

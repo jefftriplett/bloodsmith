@@ -1,0 +1,37 @@
+export PATH := env("HOME") / ".blood/bin:" + env("PATH")
+
+bundle := "build/Bloodsmith.app"
+# "-" is ad hoc signing. macOS then forgets Accessibility access on each rebuild.
+identity := env("BLOODSMITH_IDENTITY", "-")
+
+# List the recipes
+default:
+    @just --list
+
+# Check, lint and test the Blood core
+test:
+    cd core && blood test && blood check && blood lint
+
+# Build the Blood core as a static library
+core:
+    mkdir -p build
+    cd core && blood build bloodsmith_core --emit staticlib --target macos-arm64 --emit-header ../build/bloodsmith_core.h -o ../build/libbloodsmith_core.a
+
+# Build and sign the app
+build: core
+    mkdir -p {{ bundle }}/Contents/MacOS
+    cp app/Info.plist {{ bundle }}/Contents/Info.plist
+    swiftc -O -swift-version 5 -target arm64-apple-macos15.0 -import-objc-header build/bloodsmith_core.h app/*.swift build/libbloodsmith_core.a -framework AppKit -framework ApplicationServices -framework Carbon -o {{ bundle }}/Contents/MacOS/Bloodsmith
+    codesign --force --sign "{{ identity }}" {{ bundle }}
+
+# Print where each action would put a window, without moving anything
+plan: build
+    {{ bundle }}/Contents/MacOS/Bloodsmith --plan
+
+# Build and start the app
+run: build
+    open {{ bundle }}
+
+# Remove build output
+clean:
+    rm -rf build
