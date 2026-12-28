@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let toast = Toast()
     private let sheet = CheatSheet()
     private let hints = WindowHints()
+    private let setup = SetupWindow()
     private var watcher: ConfigWatcher?
     private var statusItem: NSStatusItem!
     private var config: Config!
@@ -80,6 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let now = Setup.checks(configProblem: problem, unavailable: unavailable, missingApps: missingApps)
         guard now != checks else { return }
         checks = now
+        if setup.isOpen { setup.show(now, theme: Theme.named(config.theme)) }
         let broken = now.first { $0.level == .problem }
         let label = broken.map { "Bloodsmith: \($0.title)" } ?? "Bloodsmith"
         statusItem.button?.image = NSImage(
@@ -88,20 +90,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func showSetup() {
-        if let open = NSApp.modalWindow { return open.orderFrontRegardless() }
         refreshSetup()
-        let marks: [SetupCheck.Level: String] = [.ok: "✅", .note: "ℹ️", .warning: "⚠️", .problem: "❌"]
-        let alert = NSAlert()
-        alert.messageText = checks.contains { $0.level == .problem } ? "Bloodsmith needs attention" : "Bloodsmith is ready"
-        alert.informativeText = checks.map { check in
-            "\(marks[check.level]!) \(check.title)" + (check.detail.isEmpty ? "" : "\n\(check.detail)")
-        }.joined(separator: "\n\n")
-        let trusted = AXIsProcessTrusted()
-        if !trusted { alert.addButton(withTitle: "Fix Accessibility Access") }
-        alert.addButton(withTitle: "OK")
-        alert.window.level = .floating
-        NSApp.activate()
-        if alert.runModal() == .alertFirstButtonReturn, !trusted { fixAccess() }
+        if setup.isOpen { return setup.bringForward() }
+        setup.onFix = { [weak self] in self?.fixAccess() }
+        setup.show(checks, theme: Theme.named(config.theme))
     }
 
     private func reloadAndTell() {
@@ -125,7 +117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             try Process.run(URL(fileURLWithPath: "/usr/bin/open"), arguments: ["-t", file.path])
         } catch {
-            NSAlert(error: error).runModal()
+            toast.show(error.localizedDescription, symbol: "exclamationmark.triangle.fill", seconds: 6)
         }
     }
 
@@ -134,7 +126,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             try LoginItem.set(!LoginItem.isOn)
             toast.show("Start at login: \(LoginItem.state)", symbol: "power", seconds: 2)
         } catch {
-            NSAlert(error: error).runModal()
+            toast.show(error.localizedDescription, symbol: "exclamationmark.triangle.fill", seconds: 6)
         }
     }
 
