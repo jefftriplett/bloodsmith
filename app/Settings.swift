@@ -1,6 +1,6 @@
 import AppKit
 
-/// What the Settings tab shows.
+/// What the Settings and Displays tabs show.
 struct SettingsValues: Equatable {
     var place: IconPlace
     /// The name in the config, which may be one of the user's own themes.
@@ -10,6 +10,7 @@ struct SettingsValues: Equatable {
     var grid: Grid
     /// Some displays get another grid from the config.
     var hasOtherGrids: Bool
+    var displays: [DisplayInfo]
     var startsAtLogin: Bool
     var loginNote: String
     /// Set while the config has a mistake, since it cannot be changed safely then.
@@ -24,6 +25,7 @@ struct SettingsValues: Equatable {
         gap = config.gap
         grid = config.grid
         hasOtherGrids = !config.resolutions.isEmpty || !config.displays.isEmpty
+        displays = DisplayInfo.all(config)
         startsAtLogin = LoginItem.isOn
         loginNote = LoginItem.isWaiting ? "Allow it in System Settings > General > Login Items." : ""
         self.isLocked = isLocked

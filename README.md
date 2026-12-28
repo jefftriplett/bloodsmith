@@ -55,7 +55,7 @@ manager hides the icon or `show-in` is `"none"`. With a Dock icon, clicking it
 does the same, right-clicking it shows the menu, and a problem adds a `!` badge.
 `just doctor ~/Applications/Bloodsmith.app` checks an installed copy.
 
-![The setup window with Accessibility access off and a button to fix it](https://github.com/user-attachments/assets/002d8161-3440-4a2f-8278-b5d48d9751e4)
+![The Setup tab with Accessibility access off and a button to fix it](https://github.com/user-attachments/assets/250e32a3-08b8-4b3f-ad25-b31dcf0bccfe)
 
 Run `just certificate` once on each Mac that builds Bloodsmith. It adds a
 self-signed certificate to the login keychain, and builds use it from then on.
@@ -74,6 +74,12 @@ These are saved in the config file below, one line at a time, so your comments a
 everything else in it stay as they are. You can use both: the window follows edits
 made in the file. Shortcuts, regions, apps, commands and your own themes are only
 in the file.
+
+The **Displays** tab draws your displays as they are arranged, each with its grid.
+Below that it lists their names and resolutions, which is what
+[`[grid]`](#grid-sizes) needs, and which rule chose each grid.
+
+![The Displays tab, with a map of three displays and the grid of each](https://github.com/user-attachments/assets/e6ebbf47-7cfc-4f06-83cc-ffa93d33d153)
 
 ## Config
 
@@ -221,8 +227,8 @@ Each display gets the first of these that fits:
 Resolutions are the "looks like" size in System Settings > Displays, not the
 panel's pixels. A 4K display that looks like 2560x1440 counts as 2560x1440.
 
-`just plan` prints each display's name, resolution and grid, and why it got that
-grid. Run `just check-config` to check a config before using it.
+The Displays tab in [Settings](#settings) shows each display's name, resolution and
+grid, and why it got that grid. `just plan` prints the same. Run `just check-config` to check a config before using it.
 
 ![A 6x4 grid over a window, with the first cell chosen](https://github.com/user-attachments/assets/97cabcf7-c65c-4cbc-b0a7-d0e39d34458f)
 
