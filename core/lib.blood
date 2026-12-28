@@ -56,6 +56,25 @@ priv fn inside(display: Rect, margin: Margin) -> Rect {
     }
 }
 
+/// Which size fits a display, or `sizes.len()` when none does. An exact size
+/// wins. After that it is the widest minimum, and the tallest of those.
+pub fn size_for(w: u32, h: u32, sizes: [Size]) -> u64 {
+    let best = sizes.len()
+    for i in 0..sizes.len() {
+        let s = sizes[i]
+        if s.at_least == 0 {
+            if s.w == w && s.h == h { return i }
+        } else if w >= s.w && h >= s.h {
+            if best == sizes.len() {
+                best = i
+            } else if s.w > sizes[best].w || (s.w == sizes[best].w && s.h > sizes[best].h) {
+                best = i
+            }
+        }
+    }
+    best
+}
+
 /// Fit a region into a display. `margin` is kept free at the display's edges
 /// and `gap` between windows, so each side facing another window gives up half.
 pub fn place(part: Rect, display: Rect, margin: Margin, gap: f64) -> Option<Rect> {
@@ -161,6 +180,10 @@ pub fn cells_c(cols: u32, rows: u32, a: u32, b: u32, mut out: Rect) -> i32 {
 /// Index of the display holding most of the window.
 @export("bloodsmith_display")
 pub fn display_c(window: Rect, displays: [Rect]) -> u64 { display_for(window, displays) }
+
+/// Index of the size that fits a display, or the number of sizes when none does.
+@export("bloodsmith_size")
+pub fn size_c(w: u32, h: u32, sizes: [Size]) -> u64 { size_for(w, h, sizes) }
 
 /// Read a TOML config and write JSON: `{"error":"..."}` or `{"error":"","config":{..}}`.
 /// Returns the JSON length. Nothing is written when `out` is shorter than that.

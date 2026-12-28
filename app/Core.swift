@@ -33,6 +33,13 @@ enum Core {
         return Int(bloodsmith_display(&window, displays, displays.count))
     }
 
+    /// Index of the configured size that fits a display best.
+    static func size(for display: (w: Int, h: Int), in sizes: [Config.SizeGrid.Size]) -> Int? {
+        let list = sizes.map { bloodsmith_core_Size(w: UInt32($0.w), h: UInt32($0.h), at_least: UInt32($0.at_least)) }
+        let index = Int(bloodsmith_size(UInt32(display.w), UInt32(display.h), list, list.count))
+        return sizes.indices.contains(index) ? index : nil
+    }
+
     /// Parse a TOML config. The answer is JSON, described in core/lib.blood.
     static func config(toml: Data) -> Data? {
         let text = [UInt8](toml)

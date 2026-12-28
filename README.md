@@ -66,7 +66,7 @@ menu say what is wrong and the last good config stays in use.
 | `theme` | Colors of everything Bloodsmith shows: `blood`, `blood-light` or `dracula` |
 | `[layout]` | Margin at display edges, together or one by one, and gap between windows |
 | `[regions]` | Named places, as fractions of a display |
-| `[grid]` | Picker grid size, by default and per display |
+| `[grid]` | Picker grid size: by default, by resolution, and by display name |
 | `[hotkeys]` | Shortcut to region name or command |
 | `[apps]` | Shortcut to an app: brings it to the front, or hides it when it is already there |
 
@@ -102,7 +102,38 @@ menu say what is wrong and the last good config stays in use.
 over them, and the window fills everything between. Press one key twice for a
 single cell. Tab moves to the next display and Escape closes.
 
-The grid is 3x2 unless `[grid]` sets another one, for all displays or by name.
+### Grid sizes
+
+A grid is columns x rows, up to 10x4. Set one for every display, by resolution,
+or for one display by name:
+
+```toml
+[grid]
+default = "3x2"
+
+[grid.resolutions]
+"1920x1080" = "4x2"     # exactly this size
+"2560x1440+" = "6x4"    # at least this wide and this tall
+"3440+" = "8x4"         # at least this wide, any height
+"1080x1920" = "2x3"     # a rotated display is its own size
+
+[grid.displays]
+"Studio Display" = "8x4"
+```
+
+Each display gets the first of these that fits:
+
+1. Its name, in `[grid.displays]`. `"Studio Display"` also matches
+   `Studio Display (2)`, unless that name has its own line.
+2. Its exact resolution.
+3. The widest resolution with a plus. If two are equally wide, the taller one.
+4. `default`, or 3x2 without one.
+
+Resolutions are the "looks like" size in System Settings > Displays, not the
+panel's pixels. A 4K display that looks like 2560x1440 counts as 2560x1440.
+
+`just plan` prints each display's name, resolution and grid, and why it got that
+grid. Run `just check-config` to check a config before using it.
 
 ![A 6x4 grid over a window, with the first cell chosen](https://github.com/user-attachments/assets/97cabcf7-c65c-4cbc-b0a7-d0e39d34458f)
 

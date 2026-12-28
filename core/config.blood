@@ -15,6 +15,21 @@ pub struct Grid {
     pub rows: u32
 }
 
+/// A display's size in points, as "looks like" in System Settings.
+@repr(C) @derive(Copy, std.Json)
+pub struct Size {
+    pub w: u32
+    pub h: u32
+    /// 1 when bigger displays match too, else 0.
+    pub at_least: u32
+}
+
+@derive(Copy, std.Json)
+pub struct SizeGrid {
+    pub size: Size
+    pub grid: Grid
+}
+
 @derive(std.Json)
 pub struct DisplayGrid {
     pub name: str
@@ -52,6 +67,7 @@ pub struct Config {
     pub margin: Margin
     pub gap: f64
     pub grid: Grid
+    pub resolutions: Vec<SizeGrid>
     pub displays: Vec<DisplayGrid>
     pub hotkeys: Vec<Hotkey>
 }
@@ -111,10 +127,22 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
     }
 
     let grid = Grid { cols: 3, rows: 2 }
+    let resolutions: Vec<SizeGrid> = []
     let displays: Vec<DisplayGrid> = []
     if doc.get("grid") is .Some(section) {
-        known_keys(section, "grid", ["default", "displays"])?
+        known_keys(section, "grid", ["default", "resolutions", "displays"])?
         if section.get("default") is .Some(v) { grid = grid_of(v, "grid.default")? }
+        if section.get("resolutions") is .Some(list) {
+            for e in entries(list, "grid.resolutions")? {
+                let size = size_of(e.key)?
+                for other in resolutions {
+                    if other.size.w == size.w && other.size.h == size.h && other.size.at_least == size.at_least {
+                        fail BadConfig { msg: "grid.resolutions: \"${e.key}\" is there twice" }
+                    }
+                }
+                resolutions.push(SizeGrid { size: size, grid: grid_of(e.value, "grid.resolutions.\"${e.key}\"")? })
+            }
+        }
         if section.get("displays") is .Some(list) {
             for e in entries(list, "grid.displays")? {
                 let size = grid_of(e.value, "grid.displays.\"${e.key}\"")?
@@ -178,7 +206,7 @@ pub fn parse_config(text: [u8]) -> Config fails { BadConfig } {
             })
         }
     }
-    Config { hyper: hyper, theme: theme, margin: margin, gap: gap, grid: grid, displays: displays, hotkeys: hotkeys }
+    Config { hyper: hyper, theme: theme, margin: margin, gap: gap, grid: grid, resolutions: resolutions, displays: displays, hotkeys: hotkeys }
 }
 
 /// Where an anchor command sends a window, as `anchor` in lib.blood takes it.
@@ -304,6 +332,23 @@ priv fn grid_of(v: toml.Value, at: str) -> Grid fails { BadConfig } {
         }
     }
     fail BadConfig { msg: "$at must be a grid from \"1x1\" to \"${MAX_COLS}x${MAX_ROWS}\"" }
+}
+
+/// "1920x1080", or with a plus for that size and up: "2560x1440+", or "2560+"
+/// for any height.
+priv fn size_of(spelled: str) -> Size fails { BadConfig } {
+    let halves = spelled.trim().split("+")
+    let at_least: u32 = if halves.len() == 2 && halves[1].is_empty() { 1 } else { 0 }
+    if halves.len() == 1 || at_least == 1 {
+        let parts = halves[0].split("x")
+        let w = std.num.parse_u32(parts[0].trim()) ?? 0
+        if parts.len() == 2 {
+            let h = std.num.parse_u32(parts[1].trim()) ?? 0
+            if w > 0 && h > 0 { return Size { w: w, h: h, at_least: at_least } }
+        }
+        if parts.len() == 1 && at_least == 1 && w > 0 { return Size { w: w, h: 0, at_least: 1 } }
+    }
+    fail BadConfig { msg: "grid.resolutions: \"$spelled\" must look like \"1920x1080\", \"2560x1440+\" or \"2560+\"" }
 }
 
 priv fn tidy(part: str) -> str {

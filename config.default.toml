@@ -39,14 +39,18 @@ center       = { x = 0.2, y = 0.2, w = 0.6, h = 0.6 }
 [grid]
 default = "3x2"
 
-# By display name. "WQX DP" also matches "WQX DP (1)" and "WQX DP (2)",
-# unless the numbered name has its own line.
+# By resolution, as "looks like" in System Settings > Displays. A plus means
+# that size and up: "2560x1440+", or "2560+" for any height. An exact size
+# wins, then the widest one with a plus. A rotated display is its own size.
+[grid.resolutions]
+"2048+" = "6x4"
+"1080x1920" = "2x3"
+"1440x2560" = "3x4"
+
+# By display name, which wins over the resolution. "Studio Display" also
+# matches "Studio Display (2)", unless that name has its own line.
 [grid.displays]
-"WQX DP" = "6x4"
-"PM161Q B1" = "3x2"
-"XREAL One" = "3x2"
-"DELL S2722QC" = "6x4"
-"EDIIG0216" = "6x4"
+# "Studio Display" = "8x4"
 
 # Shortcut = region name, or one of these commands:
 #   next-display  previous-display  grid  hints  reload  cheat-sheet

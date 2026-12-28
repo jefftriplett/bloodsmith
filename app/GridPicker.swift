@@ -36,7 +36,7 @@ final class GridPicker {
         self.onPick = onPick
         active = Core.display(for: window, in: displays.map(\.area))
         panels = displays.enumerated().map { index, display in
-            let view = GridView(display: display, grid: config.grid(for: display.screen.localizedName), config: config)
+            let view = GridView(display: display, grid: config.grid(for: display).grid, config: config)
             view.onKey = { [weak self] in self?.key($0) }
             view.onStart = { [weak self] in self?.activate(index) }
             view.onPick = { [weak self] in self?.pick($0) }

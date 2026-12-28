@@ -65,6 +65,28 @@ test "a moved window keeps its proportions and stays on the target" {
     assert carry(rect(0.0, 0.0, 10.0, 10.0), rect(0.0, 0.0, 0.0, 0.0), ds[0]).is_none()
 }
 
+priv fn size(w: u32, h: u32, at_least: u32) -> Size { Size { w: w, h: h, at_least: at_least } }
+
+test "the closest size wins, whatever the order" {
+    let sizes: Vec<Size> = []
+    sizes.push(size(2048, 0, 1))
+    sizes.push(size(2560, 1440, 1))
+    sizes.push(size(2560, 0, 1))
+    sizes.push(size(2560, 1440, 0))
+    sizes.push(size(1080, 1920, 0))
+    assert size_for(2560, 1440, sizes) == 3
+    assert size_for(2560, 1600, sizes) == 1
+    assert size_for(2560, 1080, sizes) == 2
+    assert size_for(3840, 2160, sizes) == 1
+    assert size_for(2048, 1280, sizes) == 0
+    // A rotated display is its own size.
+    assert size_for(1080, 1920, sizes) == 4
+    assert size_for(1920, 1080, sizes) == 5
+    assert size_for(1440, 2560, sizes) == 5
+    let none: Vec<Size> = []
+    assert size_for(1920, 1080, none) == 0
+}
+
 test "grid cells work in either order" {
     assert same(cells(4, 2, 0, 5), 0.0, 0.0, 0.5, 1.0)
     assert same(cells(4, 2, 5, 0), 0.0, 0.0, 0.5, 1.0)

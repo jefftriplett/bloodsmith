@@ -26,6 +26,15 @@ struct Config: Codable {
         var grid: Grid
     }
 
+    struct SizeGrid: Codable {
+        struct Size: Codable {
+            var w, h, at_least: Int
+        }
+
+        var size: Size
+        var grid: Grid
+    }
+
     struct Region: Codable {
         var x, y, w, h: Double
         var rect: CGRect { CGRect(x: x, y: y, width: w, height: h) }
@@ -87,6 +96,7 @@ struct Config: Codable {
     var margin: Margin
     var gap: Double
     var grid: Grid
+    var resolutions: [SizeGrid]
     var displays: [DisplayGrid]
     var hotkeys: [Hotkey]
 
@@ -96,10 +106,17 @@ struct Config: Codable {
     }
 
     /// The exact display name wins. Without one, "WQX DP" matches "WQX DP (2)".
-    func grid(for name: String) -> Grid {
+    private func namedGrid(_ name: String) -> Grid? {
         if let exact = displays.first(where: { $0.name == name }) { return exact.grid }
         let plain = name.replacingOccurrences(of: #" \(\d+\)$"#, with: "", options: .regularExpression)
-        return displays.first { $0.name == plain }?.grid ?? grid
+        return displays.first { $0.name == plain }?.grid
+    }
+
+    /// A display's name wins over its resolution. `reason` is for `--plan`.
+    func grid(for display: Display) -> (grid: Grid, reason: String) {
+        if let named = namedGrid(display.screen.localizedName) { return (named, "by name") }
+        if let i = Core.size(for: display.resolution, in: resolutions.map(\.size)) { return (resolutions[i].grid, "by resolution") }
+        return (grid, "default")
     }
 }
 

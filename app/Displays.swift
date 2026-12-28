@@ -5,6 +5,9 @@ struct Display {
     /// Usable area (without the menu bar and Dock) in top-left coordinates.
     let area: CGRect
 
+    /// The whole display in points, as "looks like" in System Settings.
+    var resolution: (w: Int, h: Int) { (Int(screen.frame.width.rounded()), Int(screen.frame.height.rounded())) }
+
     /// AppKit's origin is the bottom-left of the first screen, so flip y.
     static func all() -> [Display] {
         let screens = NSScreen.screens
