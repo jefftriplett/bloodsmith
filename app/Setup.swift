@@ -55,7 +55,7 @@ enum Setup {
     private static func accessibility() -> SetupCheck {
         if AXIsProcessTrusted() { return SetupCheck(level: .ok, title: "Accessibility access is on") }
         return SetupCheck(level: .problem, title: "Accessibility access is off", detail: """
-            Bloodsmith cannot move windows without it. Choose Fix Accessibility Access… in its menu, then turn Bloodsmith on in System Settings. \
+            Bloodsmith cannot move windows without it. Open Bloodsmith again and choose Fix Accessibility Access, then turn Bloodsmith on in System Settings. \
             If it already looks on there, that entry is from an older build, and the fix replaces it.
             """)
     }

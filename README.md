@@ -28,6 +28,8 @@ older build, then turn Bloodsmith on in System Settings. The menu bar
 icon is a warning triangle while access is off, the config has a mistake, or a
 shortcut could not be registered. **Check Setup…** in the menu lists every check,
 including whether Hammerspoon or a second copy of Bloodsmith is running.
+Opening Bloodsmith while it is running shows the same list, which helps when a
+menu bar manager hides the icon.
 `just doctor ~/Applications/Bloodsmith.app` checks an installed copy.
 
 Run `just certificate` once on each Mac that builds Bloodsmith. It adds a

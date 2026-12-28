@@ -34,6 +34,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    /// Opening the app again shows the setup window, since a menu bar manager
+    /// may be hiding the icon.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        DispatchQueue.main.async { [weak self] in self?.showSetup() }
+        return false
+    }
+
     // MARK: Config
 
     /// A broken config never takes the shortcuts away: the last good one stays.
@@ -74,6 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func showSetup() {
+        if let open = NSApp.modalWindow { return open.orderFrontRegardless() }
         refreshSetup()
         let marks: [SetupCheck.Level: String] = [.ok: "✅", .note: "ℹ️", .warning: "⚠️", .problem: "❌"]
         let alert = NSAlert()
@@ -84,6 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let trusted = AXIsProcessTrusted()
         if !trusted { alert.addButton(withTitle: "Fix Accessibility Access") }
         alert.addButton(withTitle: "OK")
+        alert.window.level = .floating
         NSApp.activate()
         if alert.runModal() == .alertFirstButtonReturn, !trusted { fixAccess() }
     }
@@ -120,7 +129,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if hotkey.command == .grid, picker.isOpen { return picker.close() }
         guard AXIsProcessTrusted() else {
             refreshSetup()
-            toast.show("Accessibility access is off. Choose Fix Accessibility Access… in the Bloodsmith menu.",
+            toast.show("Accessibility access is off. Open Bloodsmith again to fix it.",
                        symbol: "exclamationmark.triangle.fill", seconds: 4)
             return NSSound.beep()
         }
