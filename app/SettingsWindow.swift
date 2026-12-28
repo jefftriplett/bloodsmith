@@ -49,6 +49,7 @@ final class SettingsWindow {
     }
 
     func show(_ tab: Tab) {
+        let isNew = panel == nil
         self.tab = tab
         if panel == nil {
             showsEdges = false
@@ -76,6 +77,8 @@ final class SettingsWindow {
             draw()
         }
         bringForward()
+        // macOS picks the first field, where stray typing would change a margin.
+        if isNew { panel?.makeFirstResponder(nil) }
     }
 
     func bringForward() {
