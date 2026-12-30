@@ -60,8 +60,8 @@ selftest: build
     # The extra shortcuts belong in [hotkeys], so put them right below its heading.
     sed '/^\[hotkeys\]/r tools/selftest.toml' config.default.toml > build/selftest.toml
     cat tools/selftest-layouts.toml >> build/selftest.toml
-    # An ordinary window, then one that refuses to be smaller than 800x600.
-    for size in "" "800 600"; do
+    # An ordinary window, one that refuses to be smaller than 800x600, and one that is always 900x400.
+    for size in "" "800 600" "900 400 fixed"; do
         build/testwindow $size &
         window=$!
         BLOODSMITH_CONFIG=build/selftest.toml {{ bundle }}/Contents/MacOS/Bloodsmith --selftest "$window"
