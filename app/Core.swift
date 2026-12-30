@@ -9,6 +9,13 @@ enum Core {
         return result { bloodsmith_place(&region, &display, &margin, gap, &$0) }
     }
 
+    /// The region that `place` would turn into this window.
+    static func region(_ window: CGRect, on display: CGRect, margin: Margin, gap: Double) -> CGRect? {
+        var window = bloodsmith_core_Rect(window), display = bloodsmith_core_Rect(display)
+        var margin = bloodsmith_core_Margin(margin)
+        return result { bloodsmith_region(&window, &display, &margin, gap, &$0) }
+    }
+
     /// Move without resizing. See `anchor` in core/lib.blood for x and y.
     static func anchor(_ window: CGRect, on display: CGRect, margin: Margin, x: Double, y: Double) -> CGRect? {
         var window = bloodsmith_core_Rect(window), display = bloodsmith_core_Rect(display)
