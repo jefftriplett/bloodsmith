@@ -21,6 +21,12 @@ if let i = arguments.firstIndex(of: "--selftest-focus") {
     exit(selfTestFocus(pids: arguments[(i + 1)...].compactMap { pid_t($0) }))
 }
 
+// Instead of starting a second copy of the app.
+if arguments.contains("--check") || arguments.contains("--selftest") {
+    FileHandle.standardError.write(Data("usage: Bloodsmith --check FILE\n       Bloodsmith --selftest PID\n".utf8))
+    exit(2)
+}
+
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate

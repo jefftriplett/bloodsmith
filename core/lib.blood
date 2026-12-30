@@ -126,6 +126,20 @@ pub fn place(part: Rect, display: Rect, margin: Margin, gap: f64) -> Option<Rect
     if out.w >= 1.0 && out.h >= 1.0 { .Some(out) } else { .None }
 }
 
+/// The region that `place` would turn into this window, the opposite of `place`.
+/// Whatever is in the margin or off the display is left out.
+pub fn region_for(window: Rect, display: Rect, margin: Margin, gap: f64) -> Option<Rect> {
+    let area = inside(display, margin)
+    if !(area.w >= 1.0 && area.h >= 1.0) { return .None }
+    // A side at the edge has no gap. Adding half of one there goes past the edge, and is cut off.
+    let half = gap / 2.0
+    let left = clamp((window.x - half - area.x) / area.w, 0.0, 1.0)
+    let top = clamp((window.y - half - area.y) / area.h, 0.0, 1.0)
+    let right = clamp((window.x + window.w + half - area.x) / area.w, 0.0, 1.0)
+    let bottom = clamp((window.y + window.h + half - area.y) / area.h, 0.0, 1.0)
+    .Some(Rect { x: left, y: top, w: right - left, h: bottom - top })
+}
+
 /// Move a window without resizing it. `x` and `y` run from 0, left or top, to
 /// 1, right or bottom. A negative value keeps that coordinate. A window that is
 /// too big for the display lines up with its left or top edge.
@@ -199,6 +213,13 @@ pub fn cells(cols: u32, rows: u32, a: u32, b: u32) -> Option<Rect> {
 pub fn place_c(part: Rect, display: Rect, margin: Margin, gap: f64, mut out: Rect) -> i32 {
     let .Some(target) = place(part, display, margin, gap) else { return 0 }
     out = target
+    1
+}
+
+@export("bloodsmith_region")
+pub fn region_c(window: Rect, display: Rect, margin: Margin, gap: f64, mut out: Rect) -> i32 {
+    let .Some(part) = region_for(window, display, margin, gap) else { return 0 }
+    out = part
     1
 }
 

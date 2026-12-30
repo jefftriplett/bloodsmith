@@ -549,9 +549,14 @@ priv fn region_of(v: toml.Value, at: str) -> Region fails { BadConfig } {
         h: fraction(v, at, "h")?
     }
     if !(r.w > 0.0 && r.h > 0.0) { fail BadConfig { msg: "$at: w and h must be more than 0" } }
-    // Allow a little rounding, such as x = 0.667 with w = 0.334.
-    if r.x + r.w > 1.005 || r.y + r.h > 1.005 { fail BadConfig { msg: "$at runs off the display" } }
-    r
+    // Allow a little rounding, such as x = 0.667 with w = 0.334, but trim it.
+    if r.x + r.w > 1.005 || r.y + r.h > 1.005 || r.x >= 1.0 || r.y >= 1.0 { fail BadConfig { msg: "$at runs off the display" } }
+    Region {
+        x: r.x
+        y: r.y
+        w: smaller(r.w, 1.0 - r.x)
+        h: smaller(r.h, 1.0 - r.y)
+    }
 }
 
 priv fn fraction(v: toml.Value, at: str, name: str) -> f64 fails { BadConfig } {

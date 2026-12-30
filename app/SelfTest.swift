@@ -117,9 +117,9 @@ func selfTest(pid: pid_t) -> Int32 {
     let mover = WindowMover()
     var failures: Int32 = 0
     func check(_ name: String, _ want: CGRect) {
-        // A window can refuse to be that small, but must then stay on the display.
+        // A window can refuse to be that small, or any other size, but must then stay on the display.
         func fits(_ got: CGRect) -> Bool {
-            let size = CGSize(width: max(got.width, want.width), height: max(got.height, want.height))
+            let size = window.isResizable ? CGSize(width: max(got.width, want.width), height: max(got.height, want.height)) : start.size
             let want = WindowMover.settled(CGRect(origin: want.origin, size: size), target: want, config: config) ?? want
             return abs(got.minX - want.minX) <= 1 && abs(got.minY - want.minY) <= 1
                 && abs(got.width - want.width) <= 1 && abs(got.height - want.height) <= 1

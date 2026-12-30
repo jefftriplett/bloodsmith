@@ -65,8 +65,9 @@ enum Layouts {
             Core.place($0.part.rect, on: area, margin: config.margin, gap: config.gap).map { FocusDirection.near($0, frame) } ?? false
         }) { return quoted(named.name) }
         func part(_ value: Double, _ low: Double, _ high: Double) -> Double { (min(max(value, low), high) * 10_000).rounded() / 10_000 }
-        let x = part((frame.minX - area.minX) / area.width, 0, 0.99), y = part((frame.minY - area.minY) / area.height, 0, 0.99)
-        let w = part(frame.width / area.width, 0.01, 1 - x), h = part(frame.height / area.height, 0.01, 1 - y)
+        let place = Core.region(frame, on: area, margin: config.margin, gap: config.gap) ?? CGRect(x: 0, y: 0, width: 1, height: 1)
+        let x = part(place.minX, 0, 0.99), y = part(place.minY, 0, 0.99)
+        let w = part(place.width, 0.01, 1 - x), h = part(place.height, 0.01, 1 - y)
         return "{ x = \(x), y = \(y), w = \(w), h = \(h) }"
     }
 

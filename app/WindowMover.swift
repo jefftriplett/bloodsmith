@@ -53,9 +53,18 @@ struct AXWindow: Hashable {
         return CGRect(origin: origin, size: size)
     }
 
+    /// False when the app keeps its window at one size.
+    var isResizable: Bool {
+        var can: DarwinBoolean = true
+        return AXUIElementIsAttributeSettable(element, kAXSizeAttribute as CFString, &can) != .success || can.boolValue
+    }
+
+    /// Only moves a window that cannot be resized.
+    ///
     /// Size, position, size: macOS limits a window's size to the display it is
     /// on, so the first resize may fall short until the window has moved.
     func setFrame(_ frame: CGRect) -> Bool {
+        guard isResizable else { return setPosition(frame.origin) }
         _ = write(kAXSizeAttribute, .cgSize, frame.size)
         let moved = write(kAXPositionAttribute, .cgPoint, frame.origin)
         let sized = write(kAXSizeAttribute, .cgSize, frame.size)
