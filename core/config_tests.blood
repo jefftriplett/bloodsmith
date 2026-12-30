@@ -48,6 +48,13 @@ test "an empty config is fine" {
     assert c.grid.cols == 3 && c.grid.rows == 2
 }
 
+test "a region slightly too big is trimmed to the display" {
+    let c = parse_config(std.bytes.of_str("[regions]\na = { x = 0.667, y = 0.5, w = 0.337, h = 0.504 }\nb = { x = 0.25, y = 0, w = 0.5, h = 1 }"))?
+    assert c.regions[0].part.w == 1.0 - 0.667 && c.regions[0].part.h == 0.5
+    assert c.regions[1].part.w == 0.5 && c.regions[1].part.h == 1.0
+    assert problem("[regions]\na = { x = 1, y = 0, w = 0.004, h = 1 }") == "regions.a runs off the display"
+}
+
 test "mistakes are named" {
     assert problem("[layout]\ngpa = 4") == "unknown setting \"layout.gpa\""
     assert problem("[layout]\ngap = -4") == "layout.gap must be a number from 0 to 500"
